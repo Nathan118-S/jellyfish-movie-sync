@@ -1,0 +1,21 @@
+using Jellyfin.Plugin.DiscShelf.Services;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.Plugins;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Jellyfin.Plugin.DiscShelf;
+
+/// <summary>
+/// Registers the plugin's services with the Jellyfin DI container.
+/// </summary>
+public class PluginServiceRegistrator : IPluginServiceRegistrator
+{
+    /// <inheritdoc />
+    public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
+    {
+        serviceCollection.AddSingleton<ShelfStore>();
+        serviceCollection.AddSingleton<TmdbClient>();
+        serviceCollection.AddSingleton<PlaceholderVideoGenerator>();
+        serviceCollection.AddSingleton<DiscShelfManager>();
+    }
+}

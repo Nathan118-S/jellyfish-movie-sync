@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Disc Shelf</title>
+</head>
+<body>
+<div id="DiscShelfPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox,emby-textarea">
+    <style>
+        #DiscShelfPage .ds-section { margin: 0 0 2.5em; }
+        #DiscShelfPage .ds-row { display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-end; }
+        #DiscShelfPage .ds-row > .inputContainer, #DiscShelfPage .ds-row > .selectContainer { flex: 1 1 12em; margin-bottom: 0; }
+        #DiscShelfPage .ds-row > .ds-grow { flex: 3 1 18em; }
+        #DiscShelfPage .ds-status { opacity: .8; margin: .3em 0 1.5em; line-height: 1.6; }
+        #DiscShelfPage .ds-results, #DiscShelfPage .ds-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1em; margin-top: 1em; }
+        #DiscShelfPage .ds-card { display: flex; gap: .8em; padding: .7em; border-radius: .4em; background: rgba(128,128,128,.12); }
+        #DiscShelfPage .ds-card img, #DiscShelfPage .ds-card .ds-noposter { width: 70px; height: 105px; object-fit: cover; border-radius: .25em; flex: none; background: rgba(128,128,128,.25); }
+        #DiscShelfPage .ds-card .ds-body { display: flex; flex-direction: column; gap: .35em; min-width: 0; flex: 1; }
+        #DiscShelfPage .ds-title { font-weight: 600; }
+        #DiscShelfPage .ds-title a { color: inherit; }
+        #DiscShelfPage .ds-meta { font-size: .85em; opacity: .75; }
+        #DiscShelfPage .ds-overview { font-size: .8em; opacity: .7; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+        #DiscShelfPage .ds-actions { margin-top: auto; display: flex; gap: .5em; flex-wrap: wrap; }
+        #DiscShelfPage .ds-actions button { margin: 0; padding: .35em .9em; font-size: .85em; }
+        #DiscShelfPage .ds-actions select, #DiscShelfPage .ds-actions input { font-size: .85em; padding: .3em; max-width: 9em; }
+        #DiscShelfPage .ds-log { white-space: pre-wrap; font-size: .85em; opacity: .85; margin-top: .8em; }
+        #DiscShelfPage textarea { width: 100%; min-height: 9em; box-sizing: border-box; font-family: inherit; }
+        #DiscShelfPage details summary { cursor: pointer; font-size: 1.2em; margin-bottom: 1em; }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Disc Shelf</h2>
+            <p>Add the DVDs and Blu-rays you own. Each one shows up in Jellyfin as a regular movie, with poster, cast, plot and trailer. Nothing gets ripped or uploaded.</p>
+            <div id="dsStatus" class="ds-status"></div>
+
+            <!-- Add one -->
+            <div class="ds-section">
+                <h3>Add a disc</h3>
+                <form id="dsSearchForm">
+                    <div class="ds-row">
+                        <div class="inputContainer ds-grow">
+                            <label class="inputLabel inputLabelUnfocused" for="dsQuery">Movie title</label>
+                            <input id="dsQuery" type="text" is="emby-input" required placeholder="e.g. The Matrix 1999" />
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="dsFormat">Format</label>
+                            <select id="dsFormat" is="emby-select" class="emby-select-withcolor emby-select"></select>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="dsLocation">Shelf / location (optional)</label>
+                            <input id="dsLocation" type="text" is="emby-input" placeholder="e.g. Living room B2" />
+                        </div>
+                        <div>
+                            <button is="emby-button" type="submit" class="raised button-submit emby-button"><span>Search</span></button>
+                        </div>
+                    </div>
+                </form>
+                <div id="dsResults" class="ds-results"></div>
+            </div>
+
+            <!-- Bulk -->
+            <div class="ds-section">
+                <details>
+                    <summary>Add many at once</summary>
+                    <p class="fieldDescription">One movie per line. Adding the year helps it find the right one, e.g. <code>Alien (1979)</code> or <code>Alien, 1979</code>. Each title is matched to its best search result.</p>
+                    <textarea id="dsBulkLines" is="emby-textarea" class="emby-textarea" placeholder="The Matrix (1999)&#10;Jurassic Park 1993&#10;Spirited Away"></textarea>
+                    <div class="ds-row" style="margin-top:1em">
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="dsBulkFormat">Format</label>
+                            <select id="dsBulkFormat" is="emby-select" class="emby-select-withcolor emby-select"></select>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="dsBulkLocation">Shelf / location (optional)</label>
+                            <input id="dsBulkLocation" type="text" is="emby-input" />
+                        </div>
+                        <div>
+                            <button id="dsBulkGo" is="emby-button" type="button" class="raised button-submit emby-button"><span>Add all</span></button>
+                        </div>
+                    </div>
+                    <div id="dsBulkLog" class="ds-log"></div>
+                </details>
+            </div>
+
+            <!-- Shelf -->
+            <div class="ds-section">
+                <div class="ds-row">
+                    <h3 style="flex:1;margin:0">My shelf <span id="dsCount" class="ds-meta"></span></h3>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="dsFilter">Filter</label>
+                        <input id="dsFilter" type="search" is="emby-input" />
+                    </div>
+                </div>
+                <div id="dsShelf" class="ds-shelf"></div>
+            </div>
+
+            <!-- Settings -->
+            <div class="ds-section">
+                <details>
+                    <summary>Settings</summary>
+                    <form id="dsSettingsForm">
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="dsLibraryName">Movies library</label>
+                            <input id="dsLibraryName" type="text" is="emby-input" list="dsLibraryList" />
+                            <datalist id="dsLibraryList"></datalist>
+                            <div class="fieldDescription">Your discs show up in this library. Pick an existing Movies library to mix them in with your other movies, or type a new name (default "My Discs") and it gets created for you.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="dsShelfFolder">Shelf folder</label>
+                            <input id="dsShelfFolder" type="text" is="emby-input" />
+                            <div class="fieldDescription">Where the small stand-in files are kept (about 1 to 3 MB per movie). Leave blank to use Jellyfin's data folder. If you change it, press "Repair" afterwards.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="dsTmdbKey">TMDb API key (optional, recommended)</label>
+                            <input id="dsTmdbKey" type="password" is="emby-input" autocomplete="off" />
+                            <div class="fieldDescription">A free key from themoviedb.org (Settings, API). Either the v3 "API Key" or the v4 "Read Access Token" works. With a key, each disc gets its exact runtime and a trailer from the moment it's added. Without one, Jellyfin's built-in TMDb provider still fills in metadata and trailers, and runtimes use the default below.</div>
+                        </div>
+                        <div class="ds-row">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="dsDefaultFormat">Default format</label>
+                                <select id="dsDefaultFormat" is="emby-select" class="emby-select-withcolor emby-select"></select>
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="dsDefaultRuntime">Fallback runtime (minutes)</label>
+                                <input id="dsDefaultRuntime" type="number" min="1" max="600" is="emby-input" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="dsLanguage">Lookup language</label>
+                                <input id="dsLanguage" type="text" is="emby-input" placeholder="en-US" />
+                            </div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription" style="margin-top:1em">
+                            <label class="emby-checkbox-label">
+                                <input id="dsAddTags" type="checkbox" is="emby-checkbox" />
+                                <span>Tag movies with "Physical Media", their format and shelf</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Lets you filter by tag in the library, e.g. to list only your Blu-rays.</div>
+                        </div>
+                        <div class="ds-row" style="margin-top:1em">
+                            <button is="emby-button" type="submit" class="raised button-submit emby-button"><span>Save</span></button>
+                            <button id="dsRepair" is="emby-button" type="button" class="raised emby-button"><span>Repair &amp; rescan</span></button>
+                        </div>
+                    </form>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '5b1f3c2e-7d4a-4e8b-9c61-2f0d8a7e4b13';
+            var page = document.querySelector('#DiscShelfPage');
+            var $ = function (sel) { return page.querySelector(sel); };
+            var state = { formats: ['DVD'], shelf: [], status: null };
+
+            function api(method, path, body, query) {
+                return fetch(ApiClient.getUrl(path, query || {}), {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"'
+                    },
+                    body: body ? JSON.stringify(body) : undefined
+                }).then(function (r) {
+                    return r.text().then(function (t) {
+                        if (!r.ok) {
+                            var msg = t;
+                            try { var j = JSON.parse(t); msg = typeof j === 'string' ? j : (j.title || j.detail || t); } catch (e) { /* plain text */ }
+                            throw new Error(msg || r.statusText);
+                        }
+                        return t ? JSON.parse(t) : null;
+                    });
+                });
+            }
+
+            function el(tag, props, children) {
+                var n = document.createElement(tag);
+                Object.keys(props || {}).forEach(function (k) {
+                    if (k === 'text') { n.textContent = props[k]; }
+                    else if (k === 'className') { n.className = props[k]; }
+                    else if (k.indexOf('on') === 0) { n.addEventListener(k.substring(2), props[k]); }
+                    else { n.setAttribute(k, props[k]); }
+                });
+                (children || []).forEach(function (c) { if (c) { n.appendChild(c); } });
+                return n;
+            }
+
+            function poster(url) {
+                if (url && /^https?:\/\//.test(url)) {
+                    return el('img', { src: url, alt: '', loading: 'lazy' });
+                }
+                return el('div', { className: 'ds-noposter' });
+            }
+
+            function fillFormats(select, selected) {
+                select.innerHTML = '';
+                state.formats.forEach(function (f) {
+                    var o = el('option', { value: f, text: f });
+                    if (f === selected) { o.selected = true; }
+                    select.appendChild(o);
+                });
+            }
+
+            function toast(msg) {
+                if (window.Dashboard && Dashboard.alert) { Dashboard.alert({ message: msg }); } else { alert(msg); }
+            }
+
+            function renderStatus() {
+                var s = state.status;
+                if (!s) { return; }
+                var lib = s.Libraries.filter(function (l) { return l.ContainsShelf; })[0];
+                var box = $('#dsStatus');
+                box.innerHTML = '';
+                box.appendChild(el('div', { text: 'Library: ' + (lib ? lib.Name : 'not attached yet. It gets created or attached when you add your first disc.') }));
+                box.appendChild(el('div', { text: 'Exact runtimes and trailers from TMDb: ' + (s.TmdbConfigured ? 'on' : 'off (add a TMDb key in Settings)') }));
+            }
+
+            function renderResults(results) {
+                var box = $('#dsResults');
+                box.innerHTML = '';
+                if (!results.length) {
+                    box.appendChild(el('div', { text: 'No matches. Try a different spelling or leave the year out.' }));
+                    return;
+                }
+                results.slice(0, 12).forEach(function (r) {
+                    var onShelf = state.shelf.some(function (s) { return r.TmdbId && s.Disc.TmdbId === r.TmdbId && s.Disc.Format === $('#dsFormat').value; });
+                    var btn = el('button', { is: 'emby-button', type: 'button', className: 'raised button-submit emby-button', text: onShelf ? 'On shelf' : 'Add' });
+                    if (onShelf) { btn.disabled = true; }
+                    btn.addEventListener('click', function () {
+                        btn.disabled = true;
+                        btn.textContent = 'Adding…';
+                        api('POST', 'DiscShelf/Discs', {
+                            Title: r.Title, Year: r.Year, TmdbId: r.TmdbId, ImdbId: r.ImdbId, PosterUrl: r.PosterUrl,
+                            Format: $('#dsFormat').value, Location: $('#dsLocation').value
+                        }).then(function () {
+                            btn.textContent = 'Added ✓';
+                            loadShelf();
+                        }).catch(function (e) {
+                            btn.disabled = false;
+                            btn.textContent = 'Add';
+                            toast(e.message);
+                        });
+                    });
+                    box.appendChild(el('div', { className: 'ds-card' }, [
+                        poster(r.PosterUrl),
+                        el('div', { className: 'ds-body' }, [
+                            el('div', { className: 'ds-title', text: r.Title + (r.Year ? ' (' + r.Year + ')' : '') }),
+                            el('div', { className: 'ds-overview', text: r.Overview || '' }),
+                            el('div', { className: 'ds-actions' }, [btn])
+                        ])
+                    ]));
+                });
+            }
+
+            function renderShelf() {
+                var box = $('#dsShelf');
+                var filter = ($('#dsFilter').value || '').toLowerCase();
+                box.innerHTML = '';
+                var items = state.shelf.filter(function (s) {
+                    var d = s.Disc;
+                    return !filter || (d.Title + ' ' + (d.Year || '') + ' ' + d.Format + ' ' + (d.Location || '')).toLowerCase().indexOf(filter) >= 0;
+                });
+                $('#dsCount').textContent = '(' + state.shelf.length + ')';
+                if (!state.shelf.length) {
+                    box.appendChild(el('div', { text: 'Nothing here yet. Search for a movie above to add your first disc.' }));
+                }
+                items.forEach(function (s) {
+                    var d = s.Disc;
+                    var titleText = d.Title + (d.Year ? ' (' + d.Year + ')' : '');
+                    var title = s.ItemId
+                        ? el('a', { href: '#/details?id=' + s.ItemId, text: titleText, className: 'button-link' })
+                        : el('span', { text: titleText });
+
+                    var fmt = el('select', { 'aria-label': 'Format' });
+                    fillFormats(fmt, d.Format);
+                    if (state.formats.indexOf(d.Format) < 0) { fmt.appendChild(el('option', { value: d.Format, text: d.Format, selected: 'selected' })); }
+                    fmt.addEventListener('change', function () { update(d, { Format: fmt.value }); });
+
+                    var loc = el('input', { type: 'text', placeholder: 'Shelf', value: d.Location || '', 'aria-label': 'Shelf' });
+                    loc.addEventListener('change', function () { update(d, { Location: loc.value }); });
+
+                    var trailer = el('input', { type: 'url', placeholder: 'Trailer link (YouTube)', value: d.TrailerUrl || '', 'aria-label': 'Trailer link', style: 'max-width:none;flex:1' });
+                    trailer.addEventListener('change', function () { update(d, { TrailerUrl: trailer.value.trim() }); });
+
+                    var remove = el('button', { is: 'emby-button', type: 'button', className: 'raised emby-button', text: 'Remove' });
+                    remove.addEventListener('click', function () {
+                        if (!confirm('Remove "' + titleText + '" from your shelf and library?')) { return; }
+                        api('DELETE', 'DiscShelf/Discs/' + d.Id).then(loadShelf).catch(function (e) { toast(e.message); });
+                    });
+
+                    var meta = d.Format + ' · ' + d.RuntimeMinutes + ' min';
+                    meta += s.ItemId ? (' · ' + (s.TrailerCount > 0 || d.TrailerUrl ? 'trailer ✓' : 'no trailer yet')) : ' · waiting for library scan…';
+
+                    box.appendChild(el('div', { className: 'ds-card' }, [
+                        poster(d.PosterUrl),
+                        el('div', { className: 'ds-body' }, [
+                            el('div', { className: 'ds-title' }, [title]),
+                            el('div', { className: 'ds-meta', text: meta }),
+                            el('div', { className: 'ds-actions' }, [fmt, loc]),
+                            el('div', { className: 'ds-actions' }, [trailer]),
+                            el('div', { className: 'ds-actions' }, [remove])
+                        ])
+                    ]));
+                });
+            }
+
+            function update(d, changes) {
+                api('POST', 'DiscShelf/Discs/' + d.Id, changes).then(loadShelf).catch(function (e) { toast(e.message); });
+            }
+
+            function loadShelf() {
+                return api('GET', 'DiscShelf/Discs').then(function (items) {
+                    state.shelf = items || [];
+                    renderShelf();
+                });
+            }
+
+            function loadStatus() {
+                return api('GET', 'DiscShelf/Status').then(function (s) {
+                    state.status = s;
+                    state.formats = s.Formats;
+                    var list = $('#dsLibraryList');
+                    list.innerHTML = '';
+                    s.Libraries.forEach(function (l) { list.appendChild(el('option', { value: l.Name })); });
+                    renderStatus();
+                });
+            }
+
+            function loadConfig() {
+                return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    $('#dsLibraryName').value = c.LibraryName || '';
+                    $('#dsShelfFolder').value = c.ShelfFolder || '';
+                    $('#dsShelfFolder').placeholder = state.status ? state.status.ShelfFolder : '';
+                    $('#dsTmdbKey').value = c.TmdbApiKey || '';
+                    $('#dsDefaultRuntime').value = c.DefaultRuntimeMinutes || 120;
+                    $('#dsLanguage').value = c.MetadataLanguage || 'en-US';
+                    $('#dsAddTags').checked = c.AddTags !== false;
+                    var def = c.DefaultFormat || 'DVD';
+                    fillFormats($('#dsDefaultFormat'), def);
+                    fillFormats($('#dsFormat'), def);
+                    fillFormats($('#dsBulkFormat'), def);
+                });
+            }
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                loadStatus().then(loadConfig).then(loadShelf).catch(function (e) { toast(e.message); }).then(function () { Dashboard.hideLoadingMsg(); });
+            });
+
+            $('#dsSearchForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var q = $('#dsQuery').value.trim();
+                if (!q) { return false; }
+                $('#dsResults').innerHTML = 'Searching…';
+                api('GET', 'DiscShelf/Search', null, { query: q }).then(renderResults).catch(function (err) {
+                    $('#dsResults').textContent = err.message;
+                });
+                return false;
+            });
+
+            $('#dsFilter').addEventListener('input', renderShelf);
+
+            $('#dsBulkGo').addEventListener('click', function () {
+                var lines = $('#dsBulkLines').value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
+                if (!lines.length) { return; }
+                var btn = $('#dsBulkGo');
+                var log = $('#dsBulkLog');
+                var chunkSize = 5;
+                var added = 0;
+                var failed = [];
+                btn.disabled = true;
+
+                function next(i) {
+                    if (i >= lines.length) {
+                        btn.disabled = false;
+                        log.textContent = 'Done: ' + added + ' added' + (failed.length ? ', ' + failed.length + ' not added:\n  ' + failed.join('\n  ') : '.');
+                        $('#dsBulkLines').value = failed.map(function (f) { return f.split(' - ')[0]; }).join('\n');
+                        return loadShelf();
+                    }
+                    log.textContent = 'Adding ' + (i + 1) + '-' + Math.min(i + chunkSize, lines.length) + ' of ' + lines.length + '…';
+                    var last = i + chunkSize >= lines.length;
+                    return api('POST', 'DiscShelf/Discs/Bulk', {
+                        Lines: lines.slice(i, i + chunkSize),
+                        Format: $('#dsBulkFormat').value,
+                        Location: $('#dsBulkLocation').value
+                    }, { scan: last }).then(function (r) {
+                        added += r.Added.length;
+                        failed = failed.concat(r.Failed);
+                        return next(i + chunkSize);
+                    }).catch(function (e) {
+                        btn.disabled = false;
+                        log.textContent = 'Stopped: ' + e.message;
+                    });
+                }
+                next(0);
+            });
+
+            $('#dsSettingsForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.LibraryName = $('#dsLibraryName').value.trim();
+                    c.ShelfFolder = $('#dsShelfFolder').value.trim();
+                    c.TmdbApiKey = $('#dsTmdbKey').value.trim();
+                    c.DefaultFormat = $('#dsDefaultFormat').value;
+                    c.DefaultRuntimeMinutes = parseInt($('#dsDefaultRuntime').value, 10) || 120;
+                    c.MetadataLanguage = $('#dsLanguage').value.trim() || 'en-US';
+                    c.AddTags = $('#dsAddTags').checked;
+                    return ApiClient.updatePluginConfiguration(pluginId, c);
+                }).then(function (result) {
+                    Dashboard.processPluginConfigurationUpdateResult(result);
+                    loadStatus().then(loadConfig);
+                }).catch(function (err) {
+                    Dashboard.hideLoadingMsg();
+                    toast(err.message || 'Could not save settings');
+                });
+                return false;
+            });
+
+            $('#dsRepair').addEventListener('click', function () {
+                api('POST', 'DiscShelf/Repair').then(function (r) {
+                    toast('Re-created files for ' + r.Repaired + ' disc(s). A library scan has been started.');
+                    loadStatus();
+                }).catch(function (e) { toast(e.message); });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

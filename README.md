@@ -1,0 +1,112 @@
+# Disc Shelf: a Jellyfin plugin for the movies you own on disc
+
+Add your DVDs, Blu-rays and 4K discs to Jellyfin **without ripping or uploading anything**.
+Each disc shows up in Jellyfin as an ordinary movie, with poster, backdrop, plot, cast, ratings,
+the correct runtime and a **trailer** you can play. It's also tagged with its format and the
+shelf it lives on.
+
+## What it looks like in Jellyfin
+
+* Each disc is a normal **Movie** item in a Movies library. It isn't a "placeholder" or "missing"
+  item, so it sorts, filters, appears on the home screen, and can go in collections and playlists
+  like everything else.
+* Metadata and artwork come from Jellyfin's own TMDb provider, the same as for ripped movies. The
+  plugin pins the exact TMDb/IMDb match, so the right film is identified.
+* The **Trailer** button appears on the movie page, using the YouTube trailer from TMDb (or one you
+  paste in yourself).
+* Tags: `Physical Media`, the format (`DVD`, `Blu-ray`, `4K UHD`, ...), and `Shelf: <location>`.
+  Use them to filter the library, e.g. "show only my Blu-rays".
+* Pressing **Play** shows a title card for the length of the film:
+  *"The Matrix (1999). In your collection on Blu-ray. Shelf: Living room B2. Grab the disc to watch it."*
+
+### How it works
+
+For every disc the plugin writes a small folder into a "shelf" folder that it attaches to a Movies
+library:
+
+```
+disc-shelf/
+  The Matrix (1999) [tmdbid-603]/
+    The Matrix (1999) [tmdbid-603].mp4   <- title-card video, as long as the real movie (~1-3 MB)
+    movie.nfo                            <- exact TMDb/IMDb ids, trailer, tags
+```
+
+Jellyfin's scanner then treats it like any other movie. The stand-in video exists so Jellyfin shows
+the item as a real, playable movie with the right runtime. It's made locally with Jellyfin's own
+ffmpeg: about 1 second and 1 to 3 MB per film.
+
+## Install
+
+Disc Shelf targets **Jellyfin 12.x** by default. A **10.11.x** build is also produced.
+
+1. Get the plugin DLL:
+   * from this repo's **Actions** tab, open the latest "Build plugin" run and download
+     `disc-shelf-jellyfin-12.x` (or `-10.11`), **or**
+   * build it yourself (requires the .NET 10 SDK):
+     ```bash
+     dotnet build Jellyfin.Plugin.DiscShelf/Jellyfin.Plugin.DiscShelf.csproj -c Release
+     ```
+     For Jellyfin 10.11:
+     ```bash
+     dotnet build Jellyfin.Plugin.DiscShelf/Jellyfin.Plugin.DiscShelf.csproj -c Release -p:JellyfinVersion=10.11.11
+     ```
+     The DLL is in `Jellyfin.Plugin.DiscShelf/bin/Release/net10.0/` (or `net9.0/` for 10.11).
+2. Create a folder named `DiscShelf` inside Jellyfin's `plugins` folder and copy
+   `Jellyfin.Plugin.DiscShelf.dll` into it:
+   * Docker: `/config/plugins/DiscShelf/`
+   * Linux package: `/var/lib/jellyfin/plugins/DiscShelf/`
+   * Windows: `%ProgramData%\Jellyfin\Server\plugins\DiscShelf\`
+3. Restart Jellyfin.
+4. Open **Dashboard → Disc Shelf** (it's also listed under Dashboard → Plugins).
+
+## Using it
+
+1. **(Recommended)** Open **Settings** on the Disc Shelf page and paste a free
+   [TMDb API key](https://www.themoviedb.org/settings/api). Either the v3 "API Key" or the v4
+   "Read Access Token" works. The key lets the plugin get each film's **exact runtime** and
+   **trailer** at the moment you add it. Without a key everything still works: Jellyfin's built-in
+   TMDb provider fills in metadata and trailers during the scan, and runtimes use the fallback
+   setting (120 minutes by default, editable per disc).
+2. Choose the **Movies library** your discs go in. Pick an existing one to mix them in with your
+   other movies, or leave the default `My Discs` and that library is created for you the first
+   time you add a disc.
+3. **Add a disc:** type a title (adding the year helps), pick the format and, if you like, where
+   it's shelved. Then press **Search** and **Add** on the right result.
+4. **Add many at once:** paste a list with one movie per line, like `Alien (1979)` or
+   `Jurassic Park, 1993`, and press **Add all**. Each line is matched to its best search result.
+   Any line that couldn't be added stays in the box with the reason.
+5. On **My shelf** you can change a disc's format or shelf location, paste a different trailer
+   link, or remove it. Removing deletes its folder and the movie disappears from the library.
+   Click a title to open it in Jellyfin.
+
+If you change the **Shelf folder** setting, press **Repair & rescan**. It re-creates any missing
+files in the new location and attaches that folder to the library.
+
+## API
+
+Everything on the page goes through an admin-only REST API, which also works for scripting
+(send an admin API key in the `Authorization: MediaBrowser Token="..."` header):
+
+| Method | Path | Body / query |
+| --- | --- | --- |
+| GET | `/DiscShelf/Status` | Shelf folder, libraries, formats, whether a TMDb key is set |
+| GET | `/DiscShelf/Search?query=Alien 1979` | Search results |
+| GET | `/DiscShelf/Discs` | Your shelf, with each disc's Jellyfin item id |
+| POST | `/DiscShelf/Discs` | `{ "Title", "Year", "TmdbId", "ImdbId", "Format", "Location", "Upc", "RuntimeMinutes", "TrailerUrl" }` (only `Title` or `TmdbId` is required) |
+| POST | `/DiscShelf/Discs/Bulk?scan=true` | `{ "Lines": ["Alien (1979)", ...], "Format", "Location" }` |
+| POST | `/DiscShelf/Discs/{id}` | Any of `Format`, `Location`, `Upc`, `RuntimeMinutes`, `TrailerUrl` |
+| DELETE | `/DiscShelf/Discs/{id}` | |
+| POST | `/DiscShelf/Repair` | Re-create missing files, re-attach the library, rescan |
+
+The shelf list itself is stored in `plugins/Jellyfin.Plugin.DiscShelf/shelf.json` inside Jellyfin's data folder.
+
+## Good to know
+
+* Pressing Play on a disc counts as watching it, like any movie. Mark it unplayed again if
+  that matters to you.
+* Trailers are YouTube links, played through Jellyfin's built-in trailer player. Nothing is
+  downloaded.
+* If the title card can't draw text (some minimal ffmpeg builds have no fonts), the plugin falls
+  back to a plain card.
+* The `[tmdbid-…]` part of a folder name is what Jellyfin uses to identify the movie. Don't rename
+  the folders by hand.
