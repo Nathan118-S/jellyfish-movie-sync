@@ -186,6 +186,22 @@ sturdier player:
 Local trailer files still use Jellyfin's normal player. Turn this off under
 **Settings → Use Disc Shelf's trailer player**.
 
+## Troubleshooting: rent pop-up or trailer player not working
+
+The rent pop-up and the trailer player are a small add-on that Disc Shelf adds to Jellyfin's web
+app. The top of the **Disc Shelf** dashboard page runs a self-test in your browser:
+
+* ✅ **Server adds the add-on to the web app**: if this fails, restart Jellyfin and check its log for "Disc Shelf".
+* ✅ **This browser received the web app with the add-on**: if this fails, something between Jellyfin
+  and your browser serves its own copy of the web app (a caching reverse proxy or CDN such as
+  Cloudflare, or a separately hosted web client). Bypass or clear that cache for `/web/index.html`
+  and `/web/config.json`.
+* ✅ **Add-on script ran in this browser**: if this fails, reload with Ctrl+Shift+R. Otherwise a
+  browser extension or a reverse proxy is blocking `DiscShelf/ClientScript`.
+* ✅ **Jellyfin's web app loaded the add-on** and ✅ **Trailer button uses Disc Shelf's player**.
+
+After updating the plugin, restart Jellyfin and reload open Jellyfin tabs (Ctrl+Shift+R).
+
 ## API
 
 Everything on the page goes through an admin-only REST API, which also works for scripting

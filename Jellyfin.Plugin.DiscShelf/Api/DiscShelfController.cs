@@ -22,15 +22,27 @@ namespace Jellyfin.Plugin.DiscShelf.Api;
 public class DiscShelfController : ControllerBase
 {
     private readonly DiscShelfManager _manager;
+    private readonly WebCheckService _webCheck;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DiscShelfController"/> class.
     /// </summary>
     /// <param name="manager">Shelf manager.</param>
-    public DiscShelfController(DiscShelfManager manager)
+    /// <param name="webCheck">Web add-on self-check.</param>
+    public DiscShelfController(DiscShelfManager manager, WebCheckService webCheck)
     {
         _manager = manager;
+        _webCheck = webCheck;
     }
+
+    /// <summary>
+    /// Checks from the server side that the web app is served with the Disc Shelf add-on.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The result.</returns>
+    [HttpGet("WebCheck")]
+    public async Task<ActionResult<object>> WebCheck(CancellationToken cancellationToken)
+        => Ok(await _webCheck.CheckAsync(cancellationToken).ConfigureAwait(false));
 
     /// <summary>
     /// Gets status info for the settings page.

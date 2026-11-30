@@ -124,7 +124,10 @@ public class WebClientInjectionStartupFilter : IStartupFilter
             return null;
         }
 
-        var tag = $"<script {Marker} src=\"{prefix}/DiscShelf/ClientScript\"></script>";
+        // Relative to the web app's folder (".../web/"), so it also resolves when Jellyfin is published by a
+        // reverse proxy under a path the server never sees (e.g. https://example.com/jellyfin/).
+        _ = prefix;
+        var tag = $"<script {Marker} src=\"../DiscShelf/ClientScript\"></script>";
         return html.Insert(head, tag);
     }
 

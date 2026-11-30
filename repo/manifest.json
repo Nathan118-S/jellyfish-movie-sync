@@ -9,20 +9,20 @@
     "imageUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/icon.png",
     "versions": [
       {
-        "version": "1.0.1.12",
-        "changelog": "1.0.1: Fixes \"Playback Error\" on YouTube trailers in the web app. Trailers YouTube won't play outside youtube.com are skipped, the player sends the referrer YouTube requires, and you can switch trailers or open them on YouTube.",
+        "version": "1.0.2.12",
+        "changelog": "1.0.2: Fixes the rent pop-up and trailer player not loading when Jellyfin is reached through a reverse proxy at a sub-path (e.g. https://example.com/jellyfin/). Adds a self-test to the Disc Shelf page showing whether the web add-on is working in your browser. 1.0.1: Fixes \"Playback Error\" on YouTube trailers.",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.1.12.zip",
-        "checksum": "3541a0788b3a19ae7930e7c0dda220fa",
-        "timestamp": "2026-11-30T16:08:27Z"
+        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.2.12.zip",
+        "checksum": "17918c739eef81e46df793e66ca1c9ce",
+        "timestamp": "2026-11-30T16:22:06Z"
       },
       {
-        "version": "1.0.1.10",
-        "changelog": "1.0.1: Fixes \"Playback Error\" on YouTube trailers in the web app. Trailers YouTube won't play outside youtube.com are skipped, the player sends the referrer YouTube requires, and you can switch trailers or open them on YouTube.",
+        "version": "1.0.2.10",
+        "changelog": "1.0.2: Fixes the rent pop-up and trailer player not loading when Jellyfin is reached through a reverse proxy at a sub-path (e.g. https://example.com/jellyfin/). Adds a self-test to the Disc Shelf page showing whether the web add-on is working in your browser. 1.0.1: Fixes \"Playback Error\" on YouTube trailers.",
         "targetAbi": "10.11.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.1.10.zip",
-        "checksum": "93f2826b91de384ebdbd3e8fd58ff9d6",
-        "timestamp": "2026-11-30T16:08:27Z"
+        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.2.10.zip",
+        "checksum": "d4bafffa7681e3e7351cb4afeeb9af88",
+        "timestamp": "2026-11-30T16:22:06Z"
       }
     ]
   }

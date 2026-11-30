@@ -64,7 +64,14 @@ public abstract class RentLinkProviderBase : IExternalUrlProvider
         var request = _httpContextAccessor.HttpContext?.Request;
         if (request is not null && request.Host.HasValue)
         {
-            return request.Scheme + "://" + request.Host.Value + request.PathBase.Value?.TrimEnd('/');
+            // Honour a reverse proxy's path prefix when it tells us (the web add-on also fixes links up in the browser).
+            var forwardedPrefix = request.Headers["X-Forwarded-Prefix"].ToString().Trim().TrimEnd('/');
+            if (forwardedPrefix.Length > 0 && !forwardedPrefix.StartsWith('/'))
+            {
+                forwardedPrefix = "/" + forwardedPrefix;
+            }
+
+            return request.Scheme + "://" + request.Host.Value + forwardedPrefix + request.PathBase.Value?.TrimEnd('/');
         }
 
         return _appHost.GetApiUrlForLocalAccess().TrimEnd('/');

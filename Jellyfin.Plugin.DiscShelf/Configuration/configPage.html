@@ -92,6 +92,12 @@
                 </details>
             </div>
 
+            <!-- Web add-on self-test -->
+            <div class="ds-section" id="dsWebCheck" style="padding:.9em 1.1em;border-radius:.4em;background:rgba(128,128,128,.12)">
+                <div style="font-weight:600;margin-bottom:.4em">Web app add-on (rent pop-up &amp; trailer player)</div>
+                <div id="dsWebCheckRows" class="ds-meta" style="opacity:1;line-height:1.7">Checking…</div>
+            </div>
+
             <!-- Rentals -->
             <div class="ds-section" id="dsRentalSection">
                 <h3>Rented out <span id="dsRentCount" class="ds-meta"></span></h3>
@@ -451,6 +457,46 @@
                 });
             }
 
+            function runWebCheck() {
+                var rows = $('#dsWebCheckRows');
+                var ds = window.__discShelf || {};
+                var inPage = !!document.querySelector('script[data-disc-shelf]');
+                Promise.all([
+                    api('GET', 'DiscShelf/WebCheck').catch(function (e) { return { Error: e.message }; }),
+                    fetch('config.json', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
+                ]).then(function (res) {
+                    var server = res[0] || {};
+                    var browserConfig = res[1].indexOf('DiscShelfPlugin') >= 0;
+                    var lines = [];
+                    function line(ok, text) { lines.push((ok ? '✅ ' : '❌ ') + text); }
+                    if (server.Error) {
+                        lines.push('⚠️ The server couldn\'t check itself (' + server.Error + ').');
+                    } else {
+                        line(server.IndexInjected && server.ConfigInjected, 'Server adds the add-on to the web app');
+                    }
+                    line(inPage && browserConfig, 'This browser received the web app with the add-on');
+                    line(!!ds.scriptLoaded, 'Add-on script ran in this browser');
+                    line(!!ds.registered, 'Jellyfin\'s web app loaded the add-on');
+                    line(ds.trailers === true, 'Trailer button uses Disc Shelf\'s player' + (typeof ds.trailers === 'string' ? ' (' + ds.trailers + ')' : ''));
+
+                    var hint = '';
+                    if (!server.Error && !(server.IndexInjected && server.ConfigInjected)) {
+                        hint = 'The server isn\'t adding the add-on. Restart Jellyfin; if it persists, check the Jellyfin log for "Disc Shelf".';
+                    } else if (!(inPage && browserConfig)) {
+                        hint = 'The server adds it, but this browser got a copy without it. Something between Jellyfin and your browser is serving its own copy of the web app: '
+                            + 'a reverse proxy or CDN cache (e.g. Cloudflare, Nginx proxy_cache), or a web client hosted separately from the server. '
+                            + 'Bypass or clear that cache for /web/index.html and /web/config.json, or open Jellyfin directly (http://SERVER-IP:8096) to compare.';
+                    } else if (!ds.scriptLoaded) {
+                        hint = 'The add-on script couldn\'t load in this browser. Reload with Ctrl+Shift+R after updating Disc Shelf. If it still fails, a browser extension (ad/script blocker) may be blocking "DiscShelf/ClientScript", or a reverse proxy isn\'t passing that address through to Jellyfin.';
+                    } else if (!ds.registered) {
+                        hint = 'Reload this tab (Ctrl+Shift+R). If it stays like this, another plugin may be changing the web app\'s settings.';
+                    }
+                    rows.innerHTML = '';
+                    lines.forEach(function (l) { rows.appendChild(el('div', { text: l })); });
+                    if (hint) { rows.appendChild(el('div', { text: hint, style: 'margin-top:.5em' })); }
+                });
+            }
+
             function loadStatus() {
                 return api('GET', 'DiscShelf/Status').then(function (s) {
                     state.status = s;
@@ -490,6 +536,7 @@
 
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
+                runWebCheck();
                 loadStatus().then(loadConfig).then(loadShelf).then(loadRentals).catch(function (e) { toast(e.message); }).then(function () { Dashboard.hideLoadingMsg(); });
             });
 

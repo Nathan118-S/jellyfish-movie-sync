@@ -16,6 +16,7 @@ owner: "Nathan118-S"
 artifacts:
 - "Jellyfin.Plugin.DiscShelf.dll"
 changelog: >
-  1.0.1: Fixes "Playback Error" on YouTube trailers in the web app. Trailers YouTube
-  won't play outside youtube.com are skipped, the player sends the referrer YouTube
-  requires, and you can switch trailers or open them on YouTube.
+  1.0.2: Fixes the rent pop-up and trailer player not loading when Jellyfin is reached
+  through a reverse proxy at a sub-path (e.g. https://example.com/jellyfin/). Adds a
+  self-test to the Disc Shelf page showing whether the web add-on is working in your browser.
+  1.0.1: Fixes "Playback Error" on YouTube trailers.

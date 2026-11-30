@@ -89,6 +89,8 @@
         this.type = 'preplayintercept';
         this.priority = -100;
         this.deps = deps || {};
+        window.__discShelf = window.__discShelf || {};
+        window.__discShelf.registered = true;
         this.installTrailerPlayer();
     }
 
@@ -96,9 +98,16 @@
     DiscShelfPlugin.prototype.installTrailerPlayer = function () {
         var self = this;
         var pm = this.deps.playbackManager;
-        if (!pm || typeof pm.playTrailers !== 'function' || pm.__discShelfTrailers) {
+        if (!pm || typeof pm.playTrailers !== 'function') {
+            window.__discShelf.trailers = 'Jellyfin\'s web app didn\'t give the add-on its playback manager';
             return;
         }
+
+        if (pm.__discShelfTrailers) {
+            return;
+        }
+
+        window.__discShelf.trailers = true;
 
         var original = pm.playTrailers.bind(pm);
         pm.__discShelfTrailers = true;
@@ -388,6 +397,24 @@
 
     // Jellyfin's web app loads plugins listed in config.json; names that exist on window are
     // loaded from here (an async function returning the plugin class).
+    window.__discShelf = window.__discShelf || {};
+    window.__discShelf.scriptLoaded = true;
+
+    // The server builds the movie page's "Rent this disc" link from the address it was reached at, which is
+    // wrong behind a reverse proxy that adds a path (https://example.com/jellyfin/). Open it relative to the
+    // web app instead, which is always right.
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href*="/DiscShelf/RentPage"]') : null;
+        if (!a) { return; }
+        var url = new URL(a.getAttribute('href'), location.href);
+        var fixed = new URL('../DiscShelf/RentPage' + url.search, location.href.split('#')[0]);
+        if (fixed.href !== url.href) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.open(fixed.href, '_blank', 'noopener');
+        }
+    }, true);
+
     window.DiscShelfPlugin = function () {
         return Promise.resolve(DiscShelfPlugin);
     };
