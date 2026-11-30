@@ -1,0 +1,44 @@
+name: Release
+
+# Push a tag like v1.0.1 to publish a release. The newest release's manifest.json is the plugin
+# repository URL people paste into Jellyfin (Dashboard -> Plugins -> Repositories):
+#   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            9.0.x
+            10.0.x
+
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          scripts/package.sh "$VERSION" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Disc Shelf ${{ github.ref_name }}
+          make_latest: true
+          body: |
+            **Install from Jellyfin:** Dashboard → Plugins → Repositories → **+**, paste
+            `https://github.com/${{ github.repository }}/releases/latest/download/manifest.json`,
+            then open the Catalog, pick **Disc Shelf** and press **Install**. Restart Jellyfin when asked.
+
+            Works with Jellyfin 12.x and 10.11.x (Jellyfin picks the right build automatically).
+          files: |
+            dist/*.zip
+            dist/manifest.json
+            dist/icon.png

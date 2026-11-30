@@ -2,16 +2,19 @@
 name: "Disc Shelf"
 guid: "5b1f3c2e-7d4a-4e8b-9c61-2f0d8a7e4b13"
 version: "1.0.0.0"
-targetAbi: "12.4.0.0"
+targetAbi: "12.0.0.0"
 framework: "net10.0"
 overview: "Add the DVDs and Blu-rays you own as real movies, with metadata and trailers"
 description: >
   Search for the movies you own on disc and add them to Jellyfin without ripping
   or uploading anything. Each disc becomes a normal movie with poster, plot, cast,
   correct runtime and trailer, tagged with its format and shelf location.
-category: "Metadata"
-owner: "jellyfish-movie-sync"
+  People on your server can rent discs: pressing Play on one shows a
+  "Rent this disc" pop-up, and you track who has what and when it's due.
+category: "MoviesAndShows"
+owner: "Nathan118-S"
 artifacts:
 - "Jellyfin.Plugin.DiscShelf.dll"
 changelog: >
-  Initial release.
+  Disc Shelf: add your DVDs and Blu-rays as real movies with metadata and trailers,
+  and let people on your server rent them (pressing Play shows a rent pop-up).

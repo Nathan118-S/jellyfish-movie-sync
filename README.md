@@ -37,22 +37,28 @@ ffmpeg: about 1 second and 1 to 3 MB per film.
 
 ## Install
 
-Disc Shelf targets **Jellyfin 12.x** by default. A **10.11.x** build is also produced.
+Disc Shelf works with **Jellyfin 12.x** and **10.11.x**.
 
-1. Get the plugin DLL:
-   * from this repo's **Actions** tab, open the latest "Build plugin" run and download
-     `disc-shelf-jellyfin-12.x` (or `-10.11`), **or**
-   * build it yourself (requires the .NET 10 SDK):
-     ```bash
-     dotnet build Jellyfin.Plugin.DiscShelf/Jellyfin.Plugin.DiscShelf.csproj -c Release
-     ```
-     For Jellyfin 10.11:
-     ```bash
-     dotnet build Jellyfin.Plugin.DiscShelf/Jellyfin.Plugin.DiscShelf.csproj -c Release -p:JellyfinVersion=10.11.11
-     ```
-     The DLL is in `Jellyfin.Plugin.DiscShelf/bin/Release/net10.0/` (or `net9.0/` for 10.11).
-2. Create a folder named `DiscShelf` inside Jellyfin's `plugins` folder and copy
-   `Jellyfin.Plugin.DiscShelf.dll` into it:
+### From Jellyfin's plugin catalog (recommended)
+
+1. In Jellyfin, go to **Dashboard → Plugins → Manage Repositories → New Repository**.
+2. Enter any name (e.g. `Disc Shelf`) and this **Repository URL**:
+   ```
+   https://github.com/Nathan118-S/jellyfish-movie-sync/releases/latest/download/manifest.json
+   ```
+   Then press **Add**.
+3. Back on **Plugins**, choose **Available**, click **Disc Shelf**, then **Install**.
+4. Restart Jellyfin (e.g. Dashboard → **Restart**, or restart the container/service).
+5. **Disc Shelf** now appears in the Dashboard menu.
+
+Jellyfin picks the right build for your version automatically: `1.0.0.12` for 12.x, `1.0.0.10`
+for 10.11. Updates show up in the same place when a new release is published.
+
+### Manually
+
+Download a zip from the [latest release](https://github.com/Nathan118-S/jellyfish-movie-sync/releases/latest):
+`disc-shelf_x.y.z.12.zip` for Jellyfin 12.x, `disc-shelf_x.y.z.10.zip` for 10.11. Unzip it into a new folder named `DiscShelf`
+inside Jellyfin's `plugins` folder, then restart Jellyfin:
    * Docker, official `jellyfin/jellyfin` image: `/config/plugins/DiscShelf/`
    * Docker, `linuxserver/jellyfin` image: `/config/data/plugins/DiscShelf/`
    * Linux package: `/var/lib/jellyfin/plugins/DiscShelf/`
@@ -60,8 +66,29 @@ Disc Shelf targets **Jellyfin 12.x** by default. A **10.11.x** build is also pro
    * macOS: `~/.local/share/jellyfin/plugins/DiscShelf/`
 
    If unsure, it's the `plugins` folder that already contains a `configurations` folder.
-3. Restart Jellyfin.
-4. Open **Dashboard → Disc Shelf** (it's also listed under Dashboard → Plugins).
+
+### Building it yourself
+
+Requires the .NET 10 SDK:
+
+```bash
+dotnet build Jellyfin.Plugin.DiscShelf/Jellyfin.Plugin.DiscShelf.csproj -c Release
+```
+
+For Jellyfin 10.11, add `-p:JellyfinVersion=10.11.0`.
+
+### Publishing a new version (maintainers)
+
+Push a tag and the **Release** workflow builds both zips, writes `manifest.json`, and publishes a
+GitHub release. Everyone's Jellyfin sees the update through the repository URL above.
+
+```bash
+git tag v1.0.1
+```
+
+```bash
+git push origin v1.0.1
+```
 
 ## Using it
 
