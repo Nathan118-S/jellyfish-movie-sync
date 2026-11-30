@@ -30,6 +30,12 @@
         #DiscShelfPage .ds-shelfhead .inputContainer { flex: 0 1 18em; margin-bottom: 0; }
         #DiscShelfPage .ds-log { white-space: pre-wrap; font-size: .85em; opacity: .85; margin-top: .8em; }
         #DiscShelfPage textarea { width: 100%; min-height: 9em; box-sizing: border-box; font-family: inherit; }
+        #DiscShelfPage .ds-rentals { display: flex; flex-direction: column; gap: .5em; }
+        #DiscShelfPage .ds-rental { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1.2em; padding: .6em .9em; border-radius: .4em; background: rgba(128,128,128,.12); }
+        #DiscShelfPage .ds-rental .ds-rt { font-weight: 600; flex: 1 1 14em; }
+        #DiscShelfPage .ds-rental .ds-due.late, #DiscShelfPage .ds-meta.late { color: #f85149; font-weight: 600; }
+        #DiscShelfPage .ds-rental button { margin: 0; padding: .35em .9em; font-size: .85em; }
+        #DiscShelfPage .ds-rentnote { font-size: .85em; opacity: .75; flex-basis: 100%; }
         #DiscShelfPage details summary { cursor: pointer; font-size: 1.2em; margin-bottom: 1em; }
     </style>
     <div data-role="content">
@@ -86,6 +92,17 @@
                 </details>
             </div>
 
+            <!-- Rentals -->
+            <div class="ds-section" id="dsRentalSection">
+                <h3>Rented out <span id="dsRentCount" class="ds-meta"></span></h3>
+                <p class="fieldDescription" style="margin-top:-.5em">Anyone on your server can rent a disc from its movie page ("Rent this disc" link). Rentals are confirmed instantly. Each one also appears under Dashboard &rarr; Activity.</p>
+                <div id="dsRentals" class="ds-rentals"></div>
+                <details style="margin-top:1em">
+                    <summary style="font-size:1em">Rental history</summary>
+                    <div id="dsRentalHistory" class="ds-rentals"></div>
+                </details>
+            </div>
+
             <!-- Shelf -->
             <div class="ds-section">
                 <div class="ds-shelfhead">
@@ -139,6 +156,37 @@
                                 <span>Tag movies with "Physical Media", their format and shelf</span>
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">Lets you filter by tag in the library, e.g. to list only your Blu-rays.</div>
+                        </div>
+                        <h3 style="margin-top:2em">Renting</h3>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="dsEnableRentals" type="checkbox" is="emby-checkbox" />
+                                <span>Let people on this server rent discs</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Adds a "Rent this disc" link to each disc's movie page. Renting is instant, with no approval needed. The disc shows as out until it's marked returned.</div>
+                        </div>
+                        <div class="ds-row">
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="dsRentalDays">Rental length (days)</label>
+                                <input id="dsRentalDays" type="number" min="1" max="365" is="emby-input" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="dsRentalPrice">Price per rental (0 = free)</label>
+                                <input id="dsRentalPrice" type="number" min="0" step="0.01" is="emby-input" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="dsCurrency">Currency symbol</label>
+                                <input id="dsCurrency" type="text" maxlength="4" is="emby-input" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="dsMaxRentals">Discs per person at once</label>
+                                <input id="dsMaxRentals" type="number" min="1" max="50" is="emby-input" />
+                            </div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="dsRentalInstructions">Pickup &amp; payment instructions</label>
+                            <input id="dsRentalInstructions" type="text" is="emby-input" placeholder="e.g. Grab it from the hall shelf. Venmo @alex" />
+                            <div class="fieldDescription">Shown to renters. Payments aren't processed here; you collect them however you like and tick "Paid" below.</div>
                         </div>
                         <div class="ds-row" style="margin-top:1em">
                             <button is="emby-button" type="submit" class="raised button-submit emby-button"><span>Save</span></button>
@@ -300,6 +348,9 @@
 
                     var meta = d.Format + ' · ' + d.RuntimeMinutes + ' min';
                     meta += s.ItemId ? (' · ' + (s.TrailerCount > 0 || d.TrailerUrl ? 'trailer ✓' : 'no trailer yet')) : ' · waiting for library scan…';
+                    var rentedLine = s.ActiveRental
+                        ? el('div', { className: 'ds-meta' + (s.ActiveRental.IsOverdue ? ' late' : ''), text: 'Rented to ' + s.ActiveRental.UserName + ' · due ' + shortDate(s.ActiveRental.DueAt) })
+                        : null;
 
                     var libraryPoster = s.ItemId ? ApiClient.getUrl('Items/' + s.ItemId + '/Images/Primary', { maxHeight: 220, quality: 90 }) : null;
                     box.appendChild(el('div', { className: 'ds-card' }, [
@@ -307,12 +358,72 @@
                         el('div', { className: 'ds-body' }, [
                             el('div', { className: 'ds-title' }, [title]),
                             el('div', { className: 'ds-meta', text: meta }),
+                            rentedLine,
                             el('div', { className: 'ds-actions' }, [fmt, loc]),
                             el('div', { className: 'ds-actions' }, [trailer]),
                             el('div', { className: 'ds-actions' }, [remove])
                         ])
                     ]));
                 });
+            }
+
+            function shortDate(iso) {
+                return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            }
+
+            function money(v) {
+                return (state.currency || '$') + Number(v).toFixed(2);
+            }
+
+            function renderRentals(rentals) {
+                var out = rentals.filter(function (r) { return r.Status === 'Out'; });
+                var past = rentals.filter(function (r) { return r.Status !== 'Out'; }).slice(0, 30);
+                $('#dsRentCount').textContent = '(' + out.length + ')';
+                var box = $('#dsRentals');
+                box.innerHTML = '';
+                if (!out.length) { box.appendChild(el('div', { className: 'ds-meta', text: 'Every disc is on the shelf.' })); }
+                out.forEach(function (r) {
+                    var paid = el('label', { className: 'ds-meta' }, []);
+                    if (r.Price > 0) {
+                        var cb = el('input', { type: 'checkbox' });
+                        cb.checked = r.Paid;
+                        cb.addEventListener('change', function () {
+                            api('POST', 'DiscShelf/Rentals/' + r.Id + '/Paid', { Paid: cb.checked }).catch(function (e) { toast(e.message); });
+                        });
+                        paid.appendChild(cb);
+                        paid.appendChild(document.createTextNode(' Paid ' + money(r.Price)));
+                    } else {
+                        paid.textContent = 'Free';
+                    }
+                    var back = el('button', { is: 'emby-button', type: 'button', className: 'raised emby-button', text: 'Mark returned' });
+                    back.addEventListener('click', function () {
+                        api('POST', 'DiscShelf/Rentals/' + r.Id + '/Return').then(loadRentals).then(loadShelf).catch(function (e) { toast(e.message); });
+                    });
+                    box.appendChild(el('div', { className: 'ds-rental' }, [
+                        el('span', { className: 'ds-rt', text: r.DiscTitle + ' · ' + r.DiscFormat }),
+                        el('span', { text: r.UserName }),
+                        el('span', { className: 'ds-meta', text: 'since ' + shortDate(r.RentedAt) }),
+                        el('span', { className: 'ds-due' + (r.IsOverdue ? ' late' : ''), text: (r.IsOverdue ? 'OVERDUE · was due ' : 'due ') + shortDate(r.DueAt) }),
+                        paid,
+                        back,
+                        r.Note ? el('div', { className: 'ds-rentnote', text: '"' + r.Note + '"' }) : null
+                    ]));
+                });
+                var hist = $('#dsRentalHistory');
+                hist.innerHTML = '';
+                if (!past.length) { hist.appendChild(el('div', { className: 'ds-meta', text: 'No returns yet.' })); }
+                past.forEach(function (r) {
+                    hist.appendChild(el('div', { className: 'ds-rental' }, [
+                        el('span', { className: 'ds-rt', text: r.DiscTitle }),
+                        el('span', { text: r.UserName }),
+                        el('span', { className: 'ds-meta', text: shortDate(r.RentedAt) + ' – ' + shortDate(r.ReturnedAt) + (r.ReturnedBy === 'owner' ? ' (marked by you)' : '') }),
+                        el('span', { className: 'ds-meta', text: r.Price > 0 ? (r.Paid ? 'paid ' : 'unpaid ') + money(r.Price) : 'free' })
+                    ]));
+                });
+            }
+
+            function loadRentals() {
+                return api('GET', 'DiscShelf/Rentals').then(renderRentals);
             }
 
             function update(d, changes) {
@@ -346,6 +457,14 @@
                     $('#dsDefaultRuntime').value = c.DefaultRuntimeMinutes || 120;
                     $('#dsLanguage').value = c.MetadataLanguage || 'en-US';
                     $('#dsAddTags').checked = c.AddTags !== false;
+                    $('#dsEnableRentals').checked = c.EnableRentals !== false;
+                    $('#dsRentalDays').value = c.RentalDays || 7;
+                    $('#dsRentalPrice').value = c.RentalPrice || 0;
+                    $('#dsCurrency').value = c.CurrencySymbol || '$';
+                    $('#dsMaxRentals').value = c.MaxRentalsPerUser || 3;
+                    $('#dsRentalInstructions').value = c.RentalInstructions || '';
+                    state.currency = c.CurrencySymbol || '$';
+                    $('#dsRentalSection').style.display = c.EnableRentals === false ? 'none' : '';
                     var def = c.DefaultFormat || 'DVD';
                     fillFormats($('#dsDefaultFormat'), def);
                     fillFormats($('#dsFormat'), def);
@@ -355,7 +474,7 @@
 
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
-                loadStatus().then(loadConfig).then(loadShelf).catch(function (e) { toast(e.message); }).then(function () { Dashboard.hideLoadingMsg(); });
+                loadStatus().then(loadConfig).then(loadShelf).then(loadRentals).catch(function (e) { toast(e.message); }).then(function () { Dashboard.hideLoadingMsg(); });
             });
 
             $('#dsSearchForm').addEventListener('submit', function (e) {
@@ -417,6 +536,12 @@
                     c.DefaultRuntimeMinutes = parseInt($('#dsDefaultRuntime').value, 10) || 120;
                     c.MetadataLanguage = $('#dsLanguage').value.trim() || 'en-US';
                     c.AddTags = $('#dsAddTags').checked;
+                    c.EnableRentals = $('#dsEnableRentals').checked;
+                    c.RentalDays = parseInt($('#dsRentalDays').value, 10) || 7;
+                    c.RentalPrice = parseFloat($('#dsRentalPrice').value) || 0;
+                    c.CurrencySymbol = $('#dsCurrency').value.trim() || '$';
+                    c.MaxRentalsPerUser = parseInt($('#dsMaxRentals').value, 10) || 3;
+                    c.RentalInstructions = $('#dsRentalInstructions').value.trim();
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);

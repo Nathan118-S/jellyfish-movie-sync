@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rent a disc</title>
+<style>
+    :root {
+        --bg: #101010; --panel: #1c1c1c; --panel2: #262626; --text: #eee; --muted: #a8a8a8;
+        --accent: #00a4dc; --ok: #3fb950; --warn: #e3a008; --bad: #f85149; --line: rgba(255,255,255,.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    a { color: inherit; }
+    header { display: flex; align-items: center; gap: 1rem; padding: .9rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--line); }
+    header a.back { text-decoration: none; color: var(--muted); white-space: nowrap; }
+    header a.back:hover { color: var(--text); }
+    header .who { margin-left: auto; color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    main { max-width: 1100px; margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) 4rem; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 .2rem; line-height: 1.15; }
+    h2 { font-size: 1.25rem; margin: 2.5rem 0 1rem; font-weight: 600; }
+    .hero { display: grid; grid-template-columns: minmax(140px, 240px) 1fr; gap: clamp(1rem, 3vw, 2.2rem); align-items: start; }
+    .hero img, .hero .noimg { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: .5rem; background: var(--panel2); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .pill { display: inline-flex; align-items: center; gap: .45em; padding: .3em .8em; border-radius: 999px; font-size: .9rem; font-weight: 600; background: var(--panel2); }
+    .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; }
+    .pill.ok { color: var(--ok); } .pill.out { color: var(--warn); } .pill.mine { color: var(--accent); } .pill.late { color: var(--bad); }
+    .terms { margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--panel); border-radius: .5rem; border: 1px solid var(--line); }
+    .terms .big { font-size: 1.15rem; font-weight: 600; }
+    .terms .instr { color: var(--muted); margin-top: .4rem; white-space: pre-wrap; }
+    label { display: block; color: var(--muted); font-size: .9rem; margin: .8rem 0 .3rem; }
+    textarea { width: 100%; max-width: 32rem; min-height: 4.5rem; padding: .6rem .7rem; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: .35rem; font: inherit; resize: vertical; }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    button { font: inherit; font-weight: 600; border: 0; border-radius: .35rem; padding: .7rem 1.5rem; cursor: pointer; background: var(--accent); color: #fff; }
+    button.secondary { background: var(--panel2); color: var(--text); }
+    button:disabled { opacity: .5; cursor: default; }
+    .actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; align-items: center; }
+    .msg { margin-top: 1rem; padding: .8rem 1rem; border-radius: .4rem; background: rgba(63,185,80,.12); border: 1px solid rgba(63,185,80,.35); }
+    .msg.err { background: rgba(248,81,73,.12); border-color: rgba(248,81,73,.35); }
+    .list { display: flex; flex-direction: column; gap: .5rem; }
+    .row { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem; background: var(--panel); border-radius: .4rem; flex-wrap: wrap; }
+    .row .t { font-weight: 600; flex: 1 1 14rem; }
+    .row .d { color: var(--muted); font-size: .9rem; }
+    .row .d.late { color: var(--bad); font-weight: 600; }
+    .row button { padding: .45rem 1rem; font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 1.1rem; }
+    .card { text-decoration: none; display: block; }
+    .card .p { position: relative; aspect-ratio: 2/3; border-radius: .4rem; overflow: hidden; background: var(--panel2); }
+    .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card .badge { position: absolute; right: .4rem; top: .4rem; font-size: .72rem; font-weight: 700; padding: .15em .55em; border-radius: 999px; background: rgba(0,0,0,.75); }
+    .card .badge.ok { color: var(--ok); } .card .badge.out { color: var(--warn); } .card .badge.mine { color: var(--accent); }
+    .card .n { margin-top: .4rem; font-size: .9rem; line-height: 1.3; }
+    .card .y { color: var(--muted); font-size: .8rem; }
+    .card:hover .p { outline: 2px solid var(--accent); }
+    .empty { color: var(--muted); }
+    .center { text-align: center; padding: 4rem 1rem; color: var(--muted); }
+    @media (max-width: 560px) {
+        .hero { grid-template-columns: 1fr; }
+        .hero img, .hero .noimg { max-width: 220px; }
+    }
+</style>
+</head>
+<body>
+<header>
+    <a class="back" id="back" href="../web/">&larr; Back to Jellyfin</a>
+    <div class="who" id="who"></div>
+</header>
+<main id="main"><div class="center">Loading…</div></main>
+
+<script>
+(function () {
+    'use strict';
+    var params = new URLSearchParams(location.search);
+    var itemId = params.get('itemId');
+    var main = document.getElementById('main');
+    var token = null;
+    var data = null;
+    var flash = null;
+
+    function el(tag, props, children) {
+        var n = document.createElement(tag);
+        Object.keys(props || {}).forEach(function (k) {
+            if (k === 'text') { n.textContent = props[k]; }
+            else if (k === 'className') { n.className = props[k]; }
+            else if (k.indexOf('on') === 0) { n.addEventListener(k.substring(2), props[k]); }
+            else { n.setAttribute(k, props[k]); }
+        });
+        (children || []).forEach(function (c) { if (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); } });
+        return n;
+    }
+
+    function fmtDate(iso) {
+        return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function money(t, v) {
+        return v > 0 ? t.CurrencySymbol + Number(v).toFixed(2) : 'Free';
+    }
+
+    function poster(id, h) {
+        return id ? '../Items/' + id + '/Images/Primary?fillHeight=' + h + '&quality=90' : null;
+    }
+
+    function api(method, path, body) {
+        return fetch(path, {
+            method: method,
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'MediaBrowser Token="' + token + '"' },
+            body: body ? JSON.stringify(body) : undefined
+        }).then(function (r) {
+            return r.text().then(function (t) {
+                if (!r.ok) {
+                    var m = t;
+                    try { var j = JSON.parse(t); m = typeof j === 'string' ? j : (j.title || t); } catch (e) { /* text */ }
+                    if (r.status === 401) { m = 'Your Jellyfin session has expired. Sign in again.'; }
+                    throw new Error(m || r.statusText);
+                }
+                return t ? JSON.parse(t) : null;
+            });
+        });
+    }
+
+    // Reuse the sign-in the Jellyfin web app saved in this browser.
+    function findToken() {
+        var creds;
+        try { creds = JSON.parse(localStorage.getItem('jellyfin_credentials') || '{}'); } catch (e) { creds = {}; }
+        var servers = (creds.Servers || []).filter(function (s) { return s.AccessToken; });
+        if (!servers.length) { return Promise.resolve(null); }
+        return fetch('../System/Info/Public').then(function (r) { return r.json(); }).then(function (info) {
+            var match = servers.filter(function (s) { return s.Id === info.Id; })[0];
+            return (match || servers[0]).AccessToken;
+        }).catch(function () { return servers[0].AccessToken; });
+    }
+
+    function load() {
+        return api('GET', 'Rentals/Page' + (itemId ? '?itemId=' + encodeURIComponent(itemId) : '')).then(function (d) {
+            data = d;
+            render();
+        });
+    }
+
+    function status(disc) {
+        if (disc.MyRental) {
+            var late = disc.MyRental.IsOverdue;
+            return el('span', { className: 'pill ' + (late ? 'late' : 'mine'), text: (late ? 'Overdue - was due ' : 'You have it - due back ') + fmtDate(disc.MyRental.DueAt) });
+        }
+        if (disc.Availability === 'Out') {
+            return el('span', { className: 'pill out', text: 'Rented out - due back ' + fmtDate(disc.DueAt) });
+        }
+        return el('span', { className: 'pill ok', text: 'Available' });
+    }
+
+    function renderHero(disc, t) {
+        var img = disc.ItemId ? el('img', { src: poster(disc.ItemId, 600), alt: '' }) : el('div', { className: 'noimg' });
+        var right = el('div', {}, [
+            el('h1', { text: disc.Title }),
+            el('div', { className: 'meta', text: [disc.Year, disc.Format, disc.RuntimeMinutes ? Math.floor(disc.RuntimeMinutes / 60) + 'h ' + (disc.RuntimeMinutes % 60) + 'm' : null].filter(Boolean).join(' · ') }),
+            status(disc)
+        ]);
+
+        if (!t.Enabled) {
+            right.appendChild(el('div', { className: 'terms', text: 'Renting is turned off on this server.' }));
+        } else if (disc.MyRental) {
+            right.appendChild(el('div', { className: 'terms' }, [
+                el('div', { className: 'big', text: 'It\'s yours until ' + fmtDate(disc.MyRental.DueAt) }),
+                disc.MyRental.Price > 0 ? el('div', { className: 'instr', text: money(t, disc.MyRental.Price) + (disc.MyRental.Paid ? ' - paid, thanks!' : ' - pay the owner when you pick it up.') }) : null,
+                t.Instructions ? el('div', { className: 'instr', text: t.Instructions }) : null
+            ]));
+            right.appendChild(el('div', { className: 'actions' }, [
+                el('button', { className: 'secondary', text: 'I\'ve returned it', onclick: function (e) { giveBack(disc.MyRental, e.target); } })
+            ]));
+        } else if (disc.Availability === 'Out') {
+            right.appendChild(el('div', { className: 'terms' }, [
+                el('div', { className: 'big', text: 'Someone else is watching this one.' }),
+                el('div', { className: 'instr', text: 'It should be back by ' + fmtDate(disc.DueAt) + '. Check again then, or pick another disc below.' })
+            ]));
+        } else {
+            var note = el('textarea', { id: 'note', maxlength: '500', placeholder: 'e.g. I\'ll grab it Saturday morning' });
+            right.appendChild(el('div', { className: 'terms' }, [
+                el('div', { className: 'big', text: 'Rent for ' + t.Days + ' day' + (t.Days === 1 ? '' : 's') + ' · ' + money(t, t.Price) }),
+                el('div', { className: 'instr', text: t.Price > 0 ? 'Pay the owner when you pick it up.' : 'No charge. Just bring it back.' }),
+                t.Instructions ? el('div', { className: 'instr', text: t.Instructions }) : null
+            ]));
+            right.appendChild(el('label', { for: 'note', text: 'Message for the owner (optional)' }));
+            right.appendChild(note);
+            right.appendChild(el('div', { className: 'actions' }, [
+                el('button', { text: 'Rent now', onclick: function (e) { rent(disc, note.value, e.target); } }),
+                el('span', { className: 'empty', text: 'Confirmed instantly. Due back ' + fmtDate(new Date(Date.now() + t.Days * 864e5).toISOString()) + '.' })
+            ]));
+        }
+
+        if (flash) {
+            right.appendChild(el('div', { className: 'msg' + (flash.err ? ' err' : ''), text: flash.text }));
+        }
+
+        return el('section', { className: 'hero' }, [img, right]);
+    }
+
+    function renderMine(t) {
+        var active = data.MyRentals.filter(function (r) { return r.Status === 'Out'; });
+        var past = data.MyRentals.filter(function (r) { return r.Status !== 'Out'; }).slice(0, 5);
+        var list = el('div', { className: 'list' });
+        if (!data.MyRentals.length) {
+            list.appendChild(el('div', { className: 'empty', text: 'You haven\'t rented anything yet.' }));
+        }
+        active.concat(past).forEach(function (r) {
+            var d = r.Status === 'Out'
+                ? el('span', { className: 'd' + (r.IsOverdue ? ' late' : ''), text: (r.IsOverdue ? 'Overdue - was due ' : 'Due back ') + fmtDate(r.DueAt) })
+                : el('span', { className: 'd', text: 'Returned ' + fmtDate(r.ReturnedAt) });
+            list.appendChild(el('div', { className: 'row' }, [
+                el('span', { className: 't', text: r.DiscTitle }),
+                el('span', { className: 'd', text: r.DiscFormat + (r.Price > 0 ? ' · ' + money(t, r.Price) + (r.Paid ? ' paid' : ' to pay') : '') }),
+                d,
+                r.Status === 'Out' ? el('button', { className: 'secondary', text: 'I\'ve returned it', onclick: function (e) { giveBack(r, e.target); } }) : null
+            ]));
+        });
+        return el('section', {}, [el('h2', { text: 'My rentals' }), list]);
+    }
+
+    function renderCatalog() {
+        var grid = el('div', { className: 'grid' });
+        data.Catalog.forEach(function (c) {
+            if (data.Disc && c.DiscId === data.Disc.DiscId) { return; }
+            var cls = c.MyRental ? 'mine' : (c.Availability === 'Out' ? 'out' : 'ok');
+            var label = c.MyRental ? 'You have it' : (c.Availability === 'Out' ? 'Out' : 'Available');
+            var img = c.ItemId ? el('img', { src: poster(c.ItemId, 360), alt: '', loading: 'lazy' }) : null;
+            grid.appendChild(el('a', { className: 'card', href: c.ItemId ? '?itemId=' + c.ItemId : '#' }, [
+                el('div', { className: 'p' }, [img, el('span', { className: 'badge ' + cls, text: label })]),
+                el('div', { className: 'n', text: c.Title }),
+                el('div', { className: 'y', text: [c.Year, c.Format].filter(Boolean).join(' · ') })
+            ]));
+        });
+        if (!grid.children.length) {
+            grid.appendChild(el('div', { className: 'empty', text: 'No other discs yet.' }));
+        }
+        return el('section', {}, [el('h2', { text: data.Disc ? 'More discs you can rent' : 'Discs you can rent' }), grid]);
+    }
+
+    function render() {
+        var t = data.Terms;
+        document.getElementById('who').textContent = data.UserName ? 'Signed in as ' + data.UserName : '';
+        document.getElementById('back').href = '../web/' + (itemId ? '#/details?id=' + itemId : '');
+        document.title = data.Disc ? 'Rent ' + data.Disc.Title : 'Rent a disc';
+        main.innerHTML = '';
+        if (data.Disc) {
+            main.appendChild(renderHero(data.Disc, t));
+        } else {
+            main.appendChild(el('h1', { text: 'Rent a disc' }));
+            main.appendChild(el('div', { className: 'meta', text: t.Enabled ? ('Rentals last ' + t.Days + ' days · ' + money(t, t.Price)) : 'Renting is turned off on this server.' }));
+            if (flash) { main.appendChild(el('div', { className: 'msg' + (flash.err ? ' err' : ''), text: flash.text })); }
+        }
+        main.appendChild(renderMine(t));
+        main.appendChild(renderCatalog());
+    }
+
+    function rent(disc, note, btn) {
+        btn.disabled = true;
+        api('POST', 'Rentals', { ItemId: disc.ItemId, DiscId: disc.DiscId, Note: note }).then(function (r) {
+            flash = { text: 'Done! ' + r.DiscTitle + ' is yours until ' + fmtDate(r.DueAt) + '.' };
+            return load();
+        }).catch(function (e) {
+            flash = { text: e.message, err: true };
+            render();
+        });
+    }
+
+    function giveBack(r, btn) {
+        btn.disabled = true;
+        api('POST', 'Rentals/' + r.Id + '/Return').then(function () {
+            flash = { text: 'Thanks for bringing back ' + r.DiscTitle + '!' };
+            return load();
+        }).catch(function (e) {
+            flash = { text: e.message, err: true };
+            render();
+        });
+    }
+
+    findToken().then(function (t) {
+        if (!t) {
+            main.innerHTML = '';
+            main.appendChild(el('div', { className: 'center' }, [
+                el('p', { text: 'Sign in to Jellyfin in this browser first, then come back to this page.' }),
+                el('p', {}, [el('a', { href: '../web/', text: 'Open Jellyfin' })])
+            ]));
+            return null;
+        }
+        token = t;
+        return load();
+    }).catch(function (e) {
+        main.innerHTML = '';
+        main.appendChild(el('div', { className: 'center' }, [el('p', { text: e.message }), el('p', {}, [el('a', { href: '../web/', text: 'Open Jellyfin' })])]));
+    });
+})();
+</script>
+</body>
+</html>

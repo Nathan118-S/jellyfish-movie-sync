@@ -44,4 +44,34 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a value indicating whether a "Physical Media" tag (plus the format, e.g. "DVD") is added to every entry.
     /// </summary>
     public bool AddTags { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether users can rent discs from the movie page (instantly, no approval).
+    /// </summary>
+    public bool EnableRentals { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets how many days a rental lasts.
+    /// </summary>
+    public int RentalDays { get; set; } = 7;
+
+    /// <summary>
+    /// Gets or sets the rental price (0 = free). Collected by you in person; no payments are processed.
+    /// </summary>
+    public decimal RentalPrice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency symbol shown with the price.
+    /// </summary>
+    public string CurrencySymbol { get; set; } = "$";
+
+    /// <summary>
+    /// Gets or sets how many discs one person can have out at once.
+    /// </summary>
+    public int MaxRentalsPerUser { get; set; } = 3;
+
+    /// <summary>
+    /// Gets or sets pickup / payment instructions shown on the rental page.
+    /// </summary>
+    public string RentalInstructions { get; set; } = string.Empty;
 }

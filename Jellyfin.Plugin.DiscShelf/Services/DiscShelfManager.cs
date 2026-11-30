@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.DiscShelf.Configuration;
 using Jellyfin.Plugin.DiscShelf.Models;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
@@ -40,6 +41,7 @@ public partial class DiscShelfManager
     public static readonly IReadOnlyList<string> Formats = ["DVD", "Blu-ray", "4K UHD", "HD DVD", "VHS", "LaserDisc", "Digital Code"];
 
     private readonly ShelfStore _store;
+    private readonly RentalStore _rentals;
     private readonly TmdbClient _tmdb;
     private readonly PlaceholderVideoGenerator _videoGenerator;
     private readonly ILibraryManager _libraryManager;
@@ -53,6 +55,7 @@ public partial class DiscShelfManager
     /// Initializes a new instance of the <see cref="DiscShelfManager"/> class.
     /// </summary>
     /// <param name="store">Shelf store.</param>
+    /// <param name="rentals">Rental store.</param>
     /// <param name="tmdb">TMDb client.</param>
     /// <param name="videoGenerator">Placeholder video generator.</param>
     /// <param name="libraryManager">Library manager.</param>
@@ -62,6 +65,7 @@ public partial class DiscShelfManager
     /// <param name="logger">Logger.</param>
     public DiscShelfManager(
         ShelfStore store,
+        RentalStore rentals,
         TmdbClient tmdb,
         PlaceholderVideoGenerator videoGenerator,
         ILibraryManager libraryManager,
@@ -71,6 +75,7 @@ public partial class DiscShelfManager
         ILogger<DiscShelfManager> logger)
     {
         _store = store;
+        _rentals = rentals;
         _tmdb = tmdb;
         _videoGenerator = videoGenerator;
         _libraryManager = libraryManager;
@@ -144,6 +149,7 @@ public partial class DiscShelfManager
     public async Task<IReadOnlyList<ShelfItem>> GetShelfAsync(CancellationToken cancellationToken)
     {
         var entries = await _store.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var active = (await _rentals.GetAllAsync(cancellationToken).ConfigureAwait(false)).Where(r => r.IsActive).ToList();
         return entries.Select(e =>
         {
             var item = _libraryManager.FindByPath(VideoPath(e), false);
@@ -152,6 +158,7 @@ public partial class DiscShelfManager
                 Disc = e,
                 ItemId = item?.Id,
                 TrailerCount = item?.RemoteTrailers?.Count ?? 0,
+                ActiveRental = active.FirstOrDefault(r => r.DiscId == e.Id),
             };
         }).ToList();
     }
@@ -417,6 +424,12 @@ public partial class DiscShelfManager
                 return false;
             }
 
+            var rental = (await _rentals.GetAllAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(r => r.DiscId == id && r.IsActive);
+            if (rental is not null)
+            {
+                throw new InvalidOperationException($"{disc.Title} is rented to {rental.UserName}. Mark it returned first.");
+            }
+
             var folder = FolderPath(disc);
             if (Directory.Exists(folder))
             {
@@ -464,6 +477,28 @@ public partial class DiscShelfManager
         _libraryManager.QueueLibraryScan();
         return repaired;
     }
+
+    /// <summary>
+    /// Finds the disc behind a Jellyfin library item (synchronous; uses the cached shelf).
+    /// </summary>
+    /// <param name="item">The library item.</param>
+    /// <returns>The disc, or null if the item isn't a shelf disc.</returns>
+    public DiscEntry? FindDisc(BaseItem? item)
+    {
+        if (item?.Path is null)
+        {
+            return null;
+        }
+
+        return _store.Snapshot().FirstOrDefault(d => !string.IsNullOrEmpty(d.FolderName) && SamePath(VideoPath(d), item.Path));
+    }
+
+    /// <summary>
+    /// Gets the Jellyfin library item for a disc.
+    /// </summary>
+    /// <param name="disc">The disc.</param>
+    /// <returns>The item, or null if not scanned yet.</returns>
+    public BaseItem? FindItem(DiscEntry disc) => _libraryManager.FindByPath(VideoPath(disc), false);
 
     /// <summary>
     /// Lists Movies libraries.

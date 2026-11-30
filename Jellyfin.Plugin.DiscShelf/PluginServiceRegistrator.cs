@@ -16,6 +16,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ShelfStore>();
         serviceCollection.AddSingleton<TmdbClient>();
         serviceCollection.AddSingleton<PlaceholderVideoGenerator>();
+        serviceCollection.AddSingleton<RentalStore>();
         serviceCollection.AddSingleton<DiscShelfManager>();
+        serviceCollection.AddSingleton<RentalManager>();
     }
 }

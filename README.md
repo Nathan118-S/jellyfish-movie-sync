@@ -82,6 +82,50 @@ Disc Shelf targets **Jellyfin 12.x** by default. A **10.11.x** build is also pro
 If you change the **Shelf folder** setting, press **Repair & rescan**. It re-creates any missing
 files in the new location and attaches that folder to the library.
 
+## Renting discs to people on your server
+
+Anyone with a login on your Jellyfin server can rent a disc. There's **no approval step**:
+
+1. On a disc's movie page, under the tags, there's a **Rent this disc** link (next to the TMDB link).
+   It opens the rental page, which uses their existing Jellyfin sign-in.
+2. They press **Rent now**. The rental is confirmed instantly, with a due date (7 days by default),
+   your price, and your pickup/payment instructions.
+3. While it's out, the movie page shows **Disc is rented out** instead. Anyone else who opens the
+   rental page sees when it's due back.
+4. When it comes back, either the renter presses **I've returned it**, or you press **Mark returned**
+   on the Disc Shelf page.
+
+On the **Disc Shelf** dashboard page you see every disc that's out: who has it, since when, when
+it's due, overdue discs in red, the renter's note, and a **Paid** checkbox. A rental history sits
+underneath. Every rental and return is also written to **Dashboard → Activity**.
+
+Rental settings are under **Settings → Renting**:
+* on/off
+* rental length
+* price (0 = free)
+* currency symbol
+* how many discs one person can have at once
+* the pickup/payment instructions shown to renters
+
+Payments aren't processed: you collect them however you like (cash, Venmo, ...) and tick **Paid**.
+
+Rules the plugin enforces:
+* one person per disc at a time
+* the per-person limit
+* only the renter (or an admin) can return a rental
+* a disc that's rented out can't be removed from the shelf
+
+The renter API (any signed-in user):
+
+| Method | Path | |
+| --- | --- | --- |
+| GET | `/DiscShelf/RentPage?itemId=…` | The rental page (HTML) |
+| GET | `/DiscShelf/Rentals/Page?itemId=…` | Terms, the disc's availability, your rentals, the catalog |
+| POST | `/DiscShelf/Rentals` | `{ "ItemId" or "DiscId", "Note" }` to rent it now |
+| POST | `/DiscShelf/Rentals/{id}/Return` | Return your rental (admins: any rental) |
+
+Admin only: `GET /DiscShelf/Rentals` (all rentals) and `POST /DiscShelf/Rentals/{id}/Paid` (`{ "Paid": true }`).
+
 ## API
 
 Everything on the page goes through an admin-only REST API, which also works for scripting
@@ -98,7 +142,7 @@ Everything on the page goes through an admin-only REST API, which also works for
 | DELETE | `/DiscShelf/Discs/{id}` | |
 | POST | `/DiscShelf/Repair` | Re-create missing files, re-attach the library, rescan |
 
-The shelf list itself is stored in `plugins/Jellyfin.Plugin.DiscShelf/shelf.json` inside Jellyfin's data folder.
+The shelf list and the rentals are stored in `plugins/Jellyfin.Plugin.DiscShelf/shelf.json` and `rentals.json` inside Jellyfin's data folder.
 
 ## Good to know
 

@@ -13,6 +13,9 @@ public class ShelfItem
     /// <summary>Gets or sets the Jellyfin item id, if the library has picked it up.</summary>
     public Guid? ItemId { get; set; }
 
+    /// <summary>Gets or sets the current rental, if the disc is out.</summary>
+    public Rental? ActiveRental { get; set; }
+
     /// <summary>Gets or sets the trailers Jellyfin found for the item.</summary>
     public int TrailerCount { get; set; }
 }

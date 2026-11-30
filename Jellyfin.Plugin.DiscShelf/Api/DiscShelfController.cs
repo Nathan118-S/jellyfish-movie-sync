@@ -132,7 +132,16 @@ public class DiscShelfController : ControllerBase
     /// <returns>No content.</returns>
     [HttpDelete("Discs/{id}")]
     public async Task<ActionResult> RemoveDisc([FromRoute, Required] Guid id, CancellationToken cancellationToken)
-        => await _manager.RemoveAsync(id, cancellationToken).ConfigureAwait(false) ? NoContent() : NotFound();
+    {
+        try
+        {
+            return await _manager.RemoveAsync(id, cancellationToken).ConfigureAwait(false) ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 
     /// <summary>
     /// Re-creates missing files, re-attaches the library and rescans.
