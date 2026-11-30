@@ -53,9 +53,13 @@ Disc Shelf targets **Jellyfin 12.x** by default. A **10.11.x** build is also pro
      The DLL is in `Jellyfin.Plugin.DiscShelf/bin/Release/net10.0/` (or `net9.0/` for 10.11).
 2. Create a folder named `DiscShelf` inside Jellyfin's `plugins` folder and copy
    `Jellyfin.Plugin.DiscShelf.dll` into it:
-   * Docker: `/config/plugins/DiscShelf/`
+   * Docker, official `jellyfin/jellyfin` image: `/config/plugins/DiscShelf/`
+   * Docker, `linuxserver/jellyfin` image: `/config/data/plugins/DiscShelf/`
    * Linux package: `/var/lib/jellyfin/plugins/DiscShelf/`
    * Windows: `%ProgramData%\Jellyfin\Server\plugins\DiscShelf\`
+   * macOS: `~/.local/share/jellyfin/plugins/DiscShelf/`
+
+   If unsure, it's the `plugins` folder that already contains a `configurations` folder.
 3. Restart Jellyfin.
 4. Open **Dashboard → Disc Shelf** (it's also listed under Dashboard → Plugins).
 
