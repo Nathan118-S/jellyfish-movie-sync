@@ -1,11 +1,18 @@
 name: Release
 
-# Push a tag like v1.0.1 to publish a release. The newest release's manifest.json is the plugin
+# Publish a release either by pushing a tag like v1.0.1, or from GitHub: Actions -> Release ->
+# Run workflow, and type the version (e.g. 1.0.1). The newest release's manifest.json is the plugin
 # repository URL people paste into Jellyfin (Dashboard -> Plugins -> Repositories):
 #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 1.0.0"
+        required: true
+        default: "1.0.0"
 
 permissions:
   contents: write
@@ -22,15 +29,26 @@ jobs:
             9.0.x
             10.0.x
 
+      - name: Work out the version
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then VERSION="${INPUT_VERSION#v}"; else VERSION="${GITHUB_REF_NAME#v}"; fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Version must look like 1.2.3 (got '$VERSION')"; exit 1; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Package
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          scripts/package.sh "$VERSION" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" dist
+          scripts/package.sh "${{ steps.v.outputs.version }}" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.v.outputs.tag }}" dist
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: Disc Shelf ${{ github.ref_name }}
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Disc Shelf ${{ steps.v.outputs.tag }}
           make_latest: true
           body: |
             **Install from Jellyfin:** Dashboard → Plugins → Repositories → **+**, paste

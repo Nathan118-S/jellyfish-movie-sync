@@ -79,8 +79,9 @@ For Jellyfin 10.11, add `-p:JellyfinVersion=10.11.0`.
 
 ### Publishing a new version (maintainers)
 
-Push a tag and the **Release** workflow builds both zips, writes `manifest.json`, and publishes a
-GitHub release. Everyone's Jellyfin sees the update through the repository URL above.
+On GitHub, open **Actions → Release → Run workflow**, type the new version (e.g. `1.0.1`) and run
+it. Pushing a tag like `v1.0.1` does the same. The workflow builds both zips, writes `manifest.json`
+and publishes a GitHub release. Everyone's Jellyfin sees the update through the repository URL above.
 
 ```bash
 git tag v1.0.1
