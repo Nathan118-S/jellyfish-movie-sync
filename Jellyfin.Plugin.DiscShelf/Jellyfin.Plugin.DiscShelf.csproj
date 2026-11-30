@@ -30,6 +30,8 @@
     <EmbeddedResource Include="Configuration\configPage.html" />
     <None Remove="Web\rent.html" />
     <EmbeddedResource Include="Web\rent.html" />
+    <None Remove="Web\play-intercept.js" />
+    <EmbeddedResource Include="Web\play-intercept.js" />
   </ItemGroup>
 
 </Project>

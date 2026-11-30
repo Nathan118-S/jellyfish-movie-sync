@@ -86,8 +86,11 @@ files in the new location and attaches that folder to the library.
 
 Anyone with a login on your Jellyfin server can rent a disc. There's **no approval step**:
 
-1. On a disc's movie page, under the tags, there's a **Rent this disc** link (next to the TMDB link).
-   It opens the rental page, which uses their existing Jellyfin sign-in.
+1. They press **Play** on a disc, or use the **Rent this disc** link under the tags on its movie
+   page. Pressing Play opens a rent pop-up instead of the stand-in title card, and they can rent it
+   right there. The pop-up also shows "Rented out, due back …" or "You have it, due back …" (with
+   **I've returned it**). Ordinary movies and the Trailer button play as normal.
+   The rent link opens the full rental page, which uses their existing Jellyfin sign-in.
 2. They press **Rent now**. The rental is confirmed instantly, with a due date (7 days by default),
    your price, and your pickup/payment instructions.
 3. While it's out, the movie page shows **Disc is rented out** instead. Anyone else who opens the
@@ -106,6 +109,12 @@ Rental settings are under **Settings → Renting**:
 * currency symbol
 * how many discs one person can have at once
 * the pickup/payment instructions shown to renters
+
+**The Play pop-up** works in the Jellyfin web app and in the desktop and Android/iOS apps that are
+built on it. It plugs into the web app's own pre-play hook (the one its "Are you still watching?"
+prompt uses). The plugin adds itself to the web app as it's served; no files are changed on disk.
+Apps with their own interface (Android TV, Roku, Swiftfin, etc.) still play the title card, and
+their users can rent from the rental page. Turn the pop-up off under **Settings → Renting** if you prefer.
 
 Payments aren't processed: you collect them however you like (cash, Venmo, ...) and tick **Paid**.
 

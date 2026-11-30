@@ -74,4 +74,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets pickup / payment instructions shown on the rental page.
     /// </summary>
     public string RentalInstructions { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether pressing Play on a disc shows the rent pop-up
+    /// (instead of playing the stand-in title card) in the Jellyfin web, desktop and mobile apps.
+    /// </summary>
+    public bool RentOnPlay { get; set; } = true;
 }

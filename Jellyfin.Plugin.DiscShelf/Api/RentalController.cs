@@ -56,6 +56,45 @@ public class RentalController : ControllerBase
     }
 
     /// <summary>
+    /// The web-app plugin that shows the rent pop-up when Play is pressed on a disc.
+    /// </summary>
+    /// <returns>JavaScript.</returns>
+    [HttpGet("ClientScript")]
+    [AllowAnonymous]
+    [Produces("application/javascript")]
+    public ActionResult GetClientScript()
+    {
+        var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(typeof(Plugin).Namespace + ".Web.play-intercept.js");
+        if (stream is null)
+        {
+            return NotFound();
+        }
+
+        using var reader = new StreamReader(stream);
+        Response.Headers.CacheControl = "no-cache";
+        return Content(reader.ReadToEnd(), "application/javascript; charset=utf-8");
+    }
+
+    /// <summary>
+    /// Tells the web app whether pressing Play on this item should show the rent pop-up.
+    /// </summary>
+    /// <param name="itemId">The item.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The check.</returns>
+    [HttpGet("Rentals/PlayCheck/{itemId}")]
+    [Authorize]
+    public async Task<ActionResult<PlayCheck>> GetPlayCheck([FromRoute, Required] Guid itemId, CancellationToken cancellationToken)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Forbid();
+        }
+
+        return Ok(await _rentals.GetPlayCheckAsync(userId.Value, itemId, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
     /// Gets the rental page data for the signed-in user.
     /// </summary>
     /// <param name="itemId">The movie the page was opened from.</param>

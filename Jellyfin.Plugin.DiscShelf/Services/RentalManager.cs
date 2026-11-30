@@ -120,6 +120,31 @@ public class RentalManager
     }
 
     /// <summary>
+    /// Decides whether pressing Play on an item should show the rent pop-up.
+    /// </summary>
+    /// <param name="userId">The viewer.</param>
+    /// <param name="itemId">The item being played.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The check.</returns>
+    public async Task<PlayCheck> GetPlayCheckAsync(Guid userId, Guid itemId, CancellationToken cancellationToken)
+    {
+        var terms = Terms();
+        if (!terms.Enabled || !Config.RentOnPlay)
+        {
+            return new PlayCheck();
+        }
+
+        var disc = _shelfManager.FindDisc(_libraryManager.GetItemById(itemId));
+        if (disc is null)
+        {
+            return new PlayCheck();
+        }
+
+        var rentals = await _rentals.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        return new PlayCheck { Intercept = true, Terms = terms, Disc = ToRentable(disc, rentals, userId) };
+    }
+
+    /// <summary>
     /// Rents a disc to a user, immediately.
     /// </summary>
     /// <param name="userId">The renter.</param>

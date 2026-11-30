@@ -1,6 +1,7 @@
 using Jellyfin.Plugin.DiscShelf.Services;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.DiscShelf;
@@ -19,5 +20,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<RentalStore>();
         serviceCollection.AddSingleton<DiscShelfManager>();
         serviceCollection.AddSingleton<RentalManager>();
+        serviceCollection.AddTransient<IStartupFilter, WebClientInjectionStartupFilter>();
     }
 }

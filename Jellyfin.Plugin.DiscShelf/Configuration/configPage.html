@@ -165,6 +165,13 @@
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">Adds a "Rent this disc" link to each disc's movie page. Renting is instant, with no approval needed. The disc shows as out until it's marked returned.</div>
                         </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="dsRentOnPlay" type="checkbox" is="emby-checkbox" />
+                                <span>Show "Rent this disc" when someone presses Play</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Pressing Play on a disc opens a rent pop-up instead of the stand-in title card. Works in the Jellyfin web app and the desktop and mobile apps built on it; other apps (e.g. smart-TV apps) still play the title card. Refresh open browser tabs after changing this.</div>
+                        </div>
                         <div class="ds-row">
                             <div class="inputContainer">
                                 <label class="inputLabel inputLabelUnfocused" for="dsRentalDays">Rental length (days)</label>
@@ -458,6 +465,7 @@
                     $('#dsLanguage').value = c.MetadataLanguage || 'en-US';
                     $('#dsAddTags').checked = c.AddTags !== false;
                     $('#dsEnableRentals').checked = c.EnableRentals !== false;
+                    $('#dsRentOnPlay').checked = c.RentOnPlay !== false;
                     $('#dsRentalDays').value = c.RentalDays || 7;
                     $('#dsRentalPrice').value = c.RentalPrice || 0;
                     $('#dsCurrency').value = c.CurrencySymbol || '$';
@@ -537,6 +545,7 @@
                     c.MetadataLanguage = $('#dsLanguage').value.trim() || 'en-US';
                     c.AddTags = $('#dsAddTags').checked;
                     c.EnableRentals = $('#dsEnableRentals').checked;
+                    c.RentOnPlay = $('#dsRentOnPlay').checked;
                     c.RentalDays = parseInt($('#dsRentalDays').value, 10) || 7;
                     c.RentalPrice = parseFloat($('#dsRentalPrice').value) || 0;
                     c.CurrencySymbol = $('#dsCurrency').value.trim() || '$';
