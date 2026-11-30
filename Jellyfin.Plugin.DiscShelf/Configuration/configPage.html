@@ -57,9 +57,17 @@
                             <label class="selectLabel" for="dsFormat">Format</label>
                             <select id="dsFormat" is="emby-select" class="emby-select-withcolor emby-select"></select>
                         </div>
-                        <div class="inputContainer">
+                        <div class="inputContainer" id="dsLocationBox">
                             <label class="inputLabel inputLabelUnfocused" for="dsLocation">Shelf / location (optional)</label>
                             <input id="dsLocation" type="text" is="emby-input" placeholder="e.g. Living room B2" />
+                        </div>
+                        <div class="selectContainer" id="dsServiceBox" style="display:none">
+                            <label class="selectLabel" for="dsService">Streaming service</label>
+                            <select id="dsService" is="emby-select" class="emby-select-withcolor emby-select"></select>
+                        </div>
+                        <div class="inputContainer" id="dsServiceUrlBox" style="display:none">
+                            <label class="inputLabel inputLabelUnfocused" for="dsServiceUrl">Link to the movie (optional)</label>
+                            <input id="dsServiceUrl" type="url" is="emby-input" placeholder="https://..." />
                         </div>
                         <div>
                             <button is="emby-button" type="submit" class="raised button-submit emby-button"><span>Search</span></button>
@@ -146,6 +154,10 @@
                             <div class="selectContainer">
                                 <label class="selectLabel" for="dsDefaultFormat">Default format</label>
                                 <select id="dsDefaultFormat" is="emby-select" class="emby-select-withcolor emby-select"></select>
+                            </div>
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="dsDefaultService">Default service for digital copies</label>
+                                <select id="dsDefaultService" is="emby-select" class="emby-select-withcolor emby-select"></select>
                             </div>
                             <div class="inputContainer">
                                 <label class="inputLabel inputLabelUnfocused" for="dsDefaultRuntime">Fallback runtime (minutes)</label>
@@ -309,7 +321,9 @@
                         btn.textContent = 'Adding…';
                         api('POST', 'DiscShelf/Discs', {
                             Title: r.Title, Year: r.Year, TmdbId: r.TmdbId, ImdbId: r.ImdbId, PosterUrl: r.PosterUrl,
-                            Format: $('#dsFormat').value, Location: $('#dsLocation').value
+                            Format: $('#dsFormat').value, Location: isDigital($('#dsFormat').value) ? '' : $('#dsLocation').value,
+                            StreamingService: isDigital($('#dsFormat').value) ? $('#dsService').value : null,
+                            StreamingUrl: isDigital($('#dsFormat').value) ? $('#dsServiceUrl').value.trim() : null
                         }).then(function () {
                             btn.textContent = 'Added ✓';
                             loadShelf();
@@ -357,6 +371,24 @@
                     var loc = el('input', { type: 'text', placeholder: 'Shelf', value: d.Location || '', 'aria-label': 'Shelf' });
                     loc.addEventListener('change', function () { update(d, { Location: loc.value }); });
 
+                    var digitalRow = null;
+                    if (s.Digital) {
+                        var svc = el('select', { 'aria-label': 'Streaming service', style: 'max-width:12em' });
+                        fillServices(svc, s.Digital.ServiceKey);
+                        svc.addEventListener('change', function () { update(d, { StreamingService: svc.value }); });
+                        var link = el('input', { type: 'url', placeholder: s.Digital.ServiceKey === 'other' ? 'Link (required)' : 'Direct link (optional)', value: d.StreamingUrl || '', 'aria-label': 'Link to the movie', style: 'max-width:none;flex:1' });
+                        link.addEventListener('change', function () { update(d, { StreamingUrl: link.value.trim() }); });
+                        var parts = [svc];
+                        if (s.Digital.ServiceKey === 'other') {
+                            var nm = el('input', { type: 'text', placeholder: 'Service name', value: d.StreamingName || '', 'aria-label': 'Service name' });
+                            nm.addEventListener('change', function () { update(d, { StreamingName: nm.value.trim() }); });
+                            parts.push(nm);
+                        }
+                        parts.push(link);
+                        digitalRow = el('div', { className: 'ds-actions' }, parts);
+                        loc = null;
+                    }
+
                     var trailer = el('input', { type: 'url', placeholder: 'Trailer link (YouTube)', value: d.TrailerUrl || '', 'aria-label': 'Trailer link', style: 'max-width:none;flex:1' });
                     trailer.addEventListener('change', function () { update(d, { TrailerUrl: trailer.value.trim() }); });
 
@@ -366,7 +398,7 @@
                         api('DELETE', 'DiscShelf/Discs/' + d.Id).then(loadShelf).catch(function (e) { toast(e.message); });
                     });
 
-                    var meta = d.Format + ' · ' + d.RuntimeMinutes + ' min';
+                    var meta = (s.Digital ? 'Digital · ' + s.Digital.ServiceName : d.Format) + ' · ' + d.RuntimeMinutes + ' min';
                     meta += s.ItemId ? (' · ' + (s.TrailerCount > 0 || d.TrailerUrl ? 'trailer ✓' : 'no trailer yet')) : ' · waiting for library scan…';
                     var rentedLine = s.ActiveRental
                         ? el('div', { className: 'ds-meta' + (s.ActiveRental.IsOverdue ? ' late' : ''), text: 'Rented to ' + s.ActiveRental.UserName + ' · due ' + shortDate(s.ActiveRental.DueAt) })
@@ -380,11 +412,32 @@
                             el('div', { className: 'ds-meta', text: meta }),
                             rentedLine,
                             el('div', { className: 'ds-actions' }, [fmt, loc]),
+                            digitalRow,
                             el('div', { className: 'ds-actions' }, [trailer]),
                             el('div', { className: 'ds-actions' }, [remove])
                         ])
                     ]));
                 });
+            }
+
+            function isDigital(format) {
+                return /^digital/i.test(format || '');
+            }
+
+            function fillServices(select, selected) {
+                select.innerHTML = '';
+                (state.services || []).forEach(function (sv) {
+                    var o = el('option', { value: sv.Key, text: sv.Name });
+                    if (sv.Key === selected) { o.selected = true; }
+                    select.appendChild(o);
+                });
+            }
+
+            function syncAddForm() {
+                var dig = isDigital($('#dsFormat').value);
+                $('#dsLocationBox').style.display = dig ? 'none' : '';
+                $('#dsServiceBox').style.display = dig ? '' : 'none';
+                $('#dsServiceUrlBox').style.display = dig ? '' : 'none';
             }
 
             function shortDate(iso) {
@@ -501,6 +554,7 @@
                 return api('GET', 'DiscShelf/Status').then(function (s) {
                     state.status = s;
                     state.formats = s.Formats;
+                    state.services = s.StreamingServices || [];
                     var list = $('#dsLibraryList');
                     list.innerHTML = '';
                     s.Libraries.forEach(function (l) { list.appendChild(el('option', { value: l.Name })); });
@@ -530,6 +584,9 @@
                     var def = c.DefaultFormat || 'DVD';
                     fillFormats($('#dsDefaultFormat'), def);
                     fillFormats($('#dsFormat'), def);
+                    fillServices($('#dsService'), c.DefaultStreamingService || 'moviesanywhere');
+                    fillServices($('#dsDefaultService'), c.DefaultStreamingService || 'moviesanywhere');
+                    syncAddForm();
                     fillFormats($('#dsBulkFormat'), def);
                 });
             }
@@ -552,6 +609,7 @@
             });
 
             $('#dsFilter').addEventListener('input', renderShelf);
+            $('#dsFormat').addEventListener('change', syncAddForm);
 
             $('#dsBulkGo').addEventListener('click', function () {
                 var lines = $('#dsBulkLines').value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
@@ -596,6 +654,7 @@
                     c.ShelfFolder = $('#dsShelfFolder').value.trim();
                     c.TmdbApiKey = $('#dsTmdbKey').value.trim();
                     c.DefaultFormat = $('#dsDefaultFormat').value;
+                    c.DefaultStreamingService = $('#dsDefaultService').value;
                     c.DefaultRuntimeMinutes = parseInt($('#dsDefaultRuntime').value, 10) || 120;
                     c.MetadataLanguage = $('#dsLanguage').value.trim() || 'en-US';
                     c.AddTags = $('#dsAddTags').checked;

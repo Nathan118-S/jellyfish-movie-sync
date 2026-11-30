@@ -86,4 +86,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// (skips trailers YouTube won't embed, lets viewers switch trailers or open them on YouTube).
     /// </summary>
     public bool FixTrailers { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the streaming service used for new digital copies.
+    /// </summary>
+    public string DefaultStreamingService { get; set; } = "moviesanywhere";
 }

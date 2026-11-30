@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.DiscShelf.Models;
@@ -56,6 +57,7 @@ public class DiscShelfController : ControllerBase
             ShelfFolder = _manager.ShelfRoot,
             TmdbConfigured = TmdbClient.IsConfigured,
             Formats = DiscShelfManager.Formats,
+            StreamingServices = StreamingServices.All.Select(s => new { s.Key, s.Name }),
             Libraries = _manager.GetMovieLibraries(),
         });
     }
@@ -130,7 +132,7 @@ public class DiscShelfController : ControllerBase
             var disc = await _manager.UpdateAsync(id, request, cancellationToken).ConfigureAwait(false);
             return disc is null ? NotFound() : Ok(disc);
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             return BadRequest(ex.Message);
         }

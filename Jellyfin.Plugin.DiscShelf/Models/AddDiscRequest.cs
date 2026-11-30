@@ -23,6 +23,15 @@ public class AddDiscRequest
     /// <summary>Gets or sets the physical location of the disc.</summary>
     public string? Location { get; set; }
 
+    /// <summary>Gets or sets the streaming service key for a digital copy.</summary>
+    public string? StreamingService { get; set; }
+
+    /// <summary>Gets or sets a direct link to the movie on that service. Empty string clears it.</summary>
+    public string? StreamingUrl { get; set; }
+
+    /// <summary>Gets or sets the service name when StreamingService is "other".</summary>
+    public string? StreamingName { get; set; }
+
     /// <summary>Gets or sets the UPC / barcode.</summary>
     public string? Upc { get; set; }
 

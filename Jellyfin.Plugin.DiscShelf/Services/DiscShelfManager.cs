@@ -38,7 +38,7 @@ namespace Jellyfin.Plugin.DiscShelf.Services;
 public partial class DiscShelfManager
 {
     /// <summary>The disc formats offered in the UI.</summary>
-    public static readonly IReadOnlyList<string> Formats = ["DVD", "Blu-ray", "4K UHD", "HD DVD", "VHS", "LaserDisc", "Digital Code"];
+    public static readonly IReadOnlyList<string> Formats = ["DVD", "Blu-ray", "4K UHD", "HD DVD", "VHS", "LaserDisc", "Digital"];
 
     private readonly ShelfStore _store;
     private readonly RentalStore _rentals;
@@ -159,6 +159,7 @@ public partial class DiscShelfManager
                 ItemId = item?.Id,
                 TrailerCount = item?.RemoteTrailers?.Count ?? 0,
                 ActiveRental = active.FirstOrDefault(r => r.DiscId == e.Id),
+                Digital = StreamingServices.For(e),
             };
         }).ToList();
     }
@@ -187,6 +188,9 @@ public partial class DiscShelfManager
             Format = NormalizeFormat(request.Format),
             Location = Blank(request.Location),
             Upc = Blank(request.Upc),
+            StreamingService = Blank(request.StreamingService),
+            StreamingUrl = StreamingServices.NormalizeUrl(request.StreamingUrl),
+            StreamingName = Blank(request.StreamingName),
             PosterUrl = Blank(request.PosterUrl),
         };
 
@@ -344,7 +348,17 @@ public partial class DiscShelfManager
 
             if (request.Format is not null)
             {
-                disc.Format = NormalizeFormat(request.Format);
+                var format = NormalizeFormat(request.Format);
+                if (StreamingServices.IsDigital(format) && !StreamingServices.IsDigital(disc.Format))
+                {
+                    var rental = (await _rentals.GetAllAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(r => r.DiscId == disc.Id && r.IsActive);
+                    if (rental is not null)
+                    {
+                        throw new InvalidOperationException($"{disc.Title} is rented to {rental.UserName}. Mark it returned before making it a digital copy.");
+                    }
+                }
+
+                disc.Format = format;
             }
 
             if (request.Location is not null)
@@ -355,6 +369,21 @@ public partial class DiscShelfManager
             if (request.Upc is not null)
             {
                 disc.Upc = Blank(request.Upc);
+            }
+
+            if (request.StreamingService is not null)
+            {
+                disc.StreamingService = Blank(request.StreamingService);
+            }
+
+            if (request.StreamingUrl is not null)
+            {
+                disc.StreamingUrl = StreamingServices.NormalizeUrl(request.StreamingUrl);
+            }
+
+            if (request.StreamingName is not null)
+            {
+                disc.StreamingName = Blank(request.StreamingName);
             }
 
             if (request.RuntimeMinutes is > 0)
@@ -674,14 +703,19 @@ public partial class DiscShelfManager
 
         await NfoWriter.WriteAsync(Path.Combine(folder, "movie.nfo"), disc, Config.AddTags, cancellationToken).ConfigureAwait(false);
 
-        var details = new List<string> { string.Empty, "In your collection on " + disc.Format };
+        var digital = StreamingServices.For(disc);
+        var details = new List<string>
+        {
+            string.Empty,
+            digital is null ? "In your collection on " + disc.Format : "Digital copy on " + digital.ServiceName,
+        };
         if (!string.IsNullOrWhiteSpace(disc.Location))
         {
             details.Add("Shelf: " + disc.Location.Trim());
         }
 
         details.Add(string.Empty);
-        details.Add("Grab the disc to watch it.");
+        details.Add(digital is null ? "Grab the disc to watch it." : "Watch it on " + digital.ServiceName + ".");
 
         await _videoGenerator.GenerateAsync(VideoPath(disc), disc.Title, disc.Year, details, disc.RuntimeMinutes, cancellationToken).ConfigureAwait(false);
     }

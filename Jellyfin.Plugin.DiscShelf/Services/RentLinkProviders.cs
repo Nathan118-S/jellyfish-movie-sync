@@ -49,7 +49,7 @@ public abstract class RentLinkProviderBase : IExternalUrlProvider
         }
 
         var disc = _shelfManager.FindDisc(item);
-        if (disc is null || (_rentalManager.ActiveRentalFor(disc.Id) is not null) != ShowWhenOut)
+        if (disc is null || StreamingServices.IsDigital(disc.Format) || (_rentalManager.ActiveRentalFor(disc.Id) is not null) != ShowWhenOut)
         {
             yield break;
         }
@@ -124,4 +124,40 @@ public class RentedOutLinkProvider : RentLinkProviderBase
 
     /// <inheritdoc />
     protected override bool ShowWhenOut => true;
+}
+
+/// <summary>
+/// "Watch digital copy" link for digital copies: goes straight to the streaming service.
+/// </summary>
+public class DigitalCopyLinkProvider : IExternalUrlProvider
+{
+    private readonly DiscShelfManager _shelfManager;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DigitalCopyLinkProvider"/> class.
+    /// </summary>
+    /// <param name="shelfManager">Shelf manager.</param>
+    public DigitalCopyLinkProvider(DiscShelfManager shelfManager)
+    {
+        _shelfManager = shelfManager;
+    }
+
+    /// <inheritdoc />
+    public string Name => "Watch digital copy";
+
+    /// <inheritdoc />
+    public IEnumerable<string> GetExternalUrls(BaseItem item)
+    {
+        if (item is not Movie)
+        {
+            yield break;
+        }
+
+        var disc = _shelfManager.FindDisc(item);
+        var digital = disc is null ? null : StreamingServices.For(disc);
+        if (digital?.WatchUrl is not null)
+        {
+            yield return digital.WatchUrl;
+        }
+    }
 }

@@ -314,7 +314,27 @@
             var parts;
             var focusEl = null;
 
-            if (state === 'rented') {
+            if (disc.Digital) {
+                var d = disc.Digital;
+                var watch = d.WatchUrl
+                    ? el('a', { className: 'dsr-btn', href: d.WatchUrl, target: '_blank', rel: 'noopener', text: 'Watch on ' + d.ServiceName, style: 'text-decoration:none', onclick: function () { setTimeout(close, 300); } })
+                    : null;
+                focusEl = watch || el('button', { className: 'dsr-btn', text: 'OK', onclick: close });
+                parts = [
+                    el('div', { className: 'dsr-kicker', text: 'Digital copy' }),
+                    el('h2', { className: 'dsr-title', text: disc.Title + (disc.Year ? ' (' + disc.Year + ')' : '') }),
+                    el('div', { className: 'dsr-meta', text: [runtime(disc.RuntimeMinutes)].filter(Boolean).join(' · ') }),
+                    el('span', { className: 'dsr-pill dsr-mine', text: 'Streaming on ' + d.ServiceName }),
+                    el('div', { className: 'dsr-terms' }, [
+                        el('b', { text: 'This one is a digital copy - no disc to rent.' }),
+                        el('div', { className: 'dsr-sub', text: d.WatchUrl ? 'Watch it on ' + d.ServiceName + '.' : 'Ask the owner how to watch it on ' + d.ServiceName + '.' })
+                    ]),
+                    el('div', { className: 'dsr-actions' }, [
+                        watch,
+                        el('button', { className: 'dsr-btn dsr-2', text: watch ? 'Not now' : 'Close', onclick: close })
+                    ])
+                ];
+            } else if (state === 'rented') {
                 var r = message;
                 focusEl = el('button', { className: 'dsr-btn', text: 'Done', onclick: close });
                 parts = header(el('span', { className: 'dsr-pill dsr-mine', text: 'Rented to you' })).concat([

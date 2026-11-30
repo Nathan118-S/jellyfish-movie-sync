@@ -9,20 +9,20 @@
     "imageUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/icon.png",
     "versions": [
       {
-        "version": "1.0.2.12",
-        "changelog": "1.0.2: Fixes the rent pop-up and trailer player not loading when Jellyfin is reached through a reverse proxy at a sub-path (e.g. https://example.com/jellyfin/). Adds a self-test to the Disc Shelf page showing whether the web add-on is working in your browser. 1.0.1: Fixes \"Playback Error\" on YouTube trailers.",
+        "version": "1.0.3.12",
+        "changelog": "1.0.3: Digital copies. Set a disc's format to Digital and pick the streaming service (Movies Anywhere, Apple TV, Prime Video, ...) plus an optional direct link. Pressing Play or trying to rent it shows a \"Watch on <service>\" button instead of a rental. 1.0.2: Web add-on works behind sub-path reverse proxies; self-test on the Disc Shelf page. 1.0.1: Fixes \"Playback Error\" on YouTube trailers.",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.2.12.zip",
-        "checksum": "17918c739eef81e46df793e66ca1c9ce",
-        "timestamp": "2026-11-30T16:22:06Z"
+        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.3.12.zip",
+        "checksum": "1c173d974d8f93728907ff9bbe84c2d0",
+        "timestamp": "2026-11-30T16:35:04Z"
       },
       {
-        "version": "1.0.2.10",
-        "changelog": "1.0.2: Fixes the rent pop-up and trailer player not loading when Jellyfin is reached through a reverse proxy at a sub-path (e.g. https://example.com/jellyfin/). Adds a self-test to the Disc Shelf page showing whether the web add-on is working in your browser. 1.0.1: Fixes \"Playback Error\" on YouTube trailers.",
+        "version": "1.0.3.10",
+        "changelog": "1.0.3: Digital copies. Set a disc's format to Digital and pick the streaming service (Movies Anywhere, Apple TV, Prime Video, ...) plus an optional direct link. Pressing Play or trying to rent it shows a \"Watch on <service>\" button instead of a rental. 1.0.2: Web add-on works behind sub-path reverse proxies; self-test on the Disc Shelf page. 1.0.1: Fixes \"Playback Error\" on YouTube trailers.",
         "targetAbi": "10.11.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.2.10.zip",
-        "checksum": "d4bafffa7681e3e7351cb4afeeb9af88",
-        "timestamp": "2026-11-30T16:22:06Z"
+        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.3.10.zip",
+        "checksum": "2b753cbc51aeee8c62d5135dc36c4512",
+        "timestamp": "2026-11-30T16:35:04Z"
       }
     ]
   }

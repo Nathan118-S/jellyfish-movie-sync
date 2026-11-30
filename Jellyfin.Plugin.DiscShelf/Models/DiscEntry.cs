@@ -28,6 +28,15 @@ public class DiscEntry
     /// <summary>Gets or sets where the disc physically lives (shelf, binder page, ...).</summary>
     public string? Location { get; set; }
 
+    /// <summary>Gets or sets the streaming service key for a digital copy (see StreamingServices).</summary>
+    public string? StreamingService { get; set; }
+
+    /// <summary>Gets or sets a direct link to the movie on that service (optional).</summary>
+    public string? StreamingUrl { get; set; }
+
+    /// <summary>Gets or sets the service name when StreamingService is "other".</summary>
+    public string? StreamingName { get; set; }
+
     /// <summary>Gets or sets the barcode / UPC printed on the case.</summary>
     public string? Upc { get; set; }
 

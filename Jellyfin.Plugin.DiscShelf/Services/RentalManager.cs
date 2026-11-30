@@ -129,13 +129,13 @@ public class RentalManager
     public async Task<PlayCheck> GetPlayCheckAsync(Guid userId, Guid itemId, CancellationToken cancellationToken)
     {
         var terms = Terms();
-        if (!terms.Enabled || !Config.RentOnPlay)
+        if (!Config.RentOnPlay)
         {
             return new PlayCheck();
         }
 
         var disc = _shelfManager.FindDisc(_libraryManager.GetItemById(itemId));
-        if (disc is null)
+        if (disc is null || (!terms.Enabled && !StreamingServices.IsDigital(disc.Format)))
         {
             return new PlayCheck();
         }
@@ -165,6 +165,12 @@ public class RentalManager
         if (disc is null)
         {
             throw new ArgumentException("That movie isn't on the disc shelf.");
+        }
+
+        var digital = StreamingServices.For(disc);
+        if (digital is not null)
+        {
+            throw new InvalidOperationException($"This is a digital copy, so there's nothing to rent. Watch it on {digital.ServiceName}.");
         }
 
         var user = _userManager.GetUserById(userId) ?? throw new ArgumentException("Unknown user.");
@@ -295,6 +301,7 @@ public class RentalManager
             Availability = active is null ? "Available" : "Out",
             DueAt = active?.DueAt,
             MyRental = active?.UserId == userId ? active : null,
+            Digital = StreamingServices.For(d),
         };
     }
 

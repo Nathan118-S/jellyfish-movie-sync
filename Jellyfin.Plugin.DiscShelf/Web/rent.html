@@ -139,6 +139,9 @@
     }
 
     function status(disc) {
+        if (disc.Digital) {
+            return el('span', { className: 'pill mine', text: 'Digital copy · ' + disc.Digital.ServiceName });
+        }
         if (disc.MyRental) {
             var late = disc.MyRental.IsOverdue;
             return el('span', { className: 'pill ' + (late ? 'late' : 'mine'), text: (late ? 'Overdue - was due ' : 'You have it - due back ') + fmtDate(disc.MyRental.DueAt) });
@@ -157,7 +160,17 @@
             status(disc)
         ]);
 
-        if (!t.Enabled) {
+        if (disc.Digital) {
+            var d = disc.Digital;
+            right.appendChild(el('div', { className: 'terms' }, [
+                el('div', { className: 'big', text: 'This one is a digital copy - no disc to rent.' }),
+                el('div', { className: 'instr', text: d.WatchUrl ? 'Watch it on ' + d.ServiceName + '.' : 'Ask the owner how to watch it on ' + d.ServiceName + '.' })
+            ]));
+            if (d.WatchUrl) {
+                var a = el('a', { href: d.WatchUrl, target: '_blank', rel: 'noopener' }, [el('button', { text: 'Watch on ' + d.ServiceName })]);
+                right.appendChild(el('div', { className: 'actions' }, [a]));
+            }
+        } else if (!t.Enabled) {
             right.appendChild(el('div', { className: 'terms', text: 'Renting is turned off on this server.' }));
         } else if (disc.MyRental) {
             right.appendChild(el('div', { className: 'terms' }, [
@@ -220,8 +233,8 @@
         var grid = el('div', { className: 'grid' });
         data.Catalog.forEach(function (c) {
             if (data.Disc && c.DiscId === data.Disc.DiscId) { return; }
-            var cls = c.MyRental ? 'mine' : (c.Availability === 'Out' ? 'out' : 'ok');
-            var label = c.MyRental ? 'You have it' : (c.Availability === 'Out' ? 'Out' : 'Available');
+            var cls = c.Digital ? 'mine' : (c.MyRental ? 'mine' : (c.Availability === 'Out' ? 'out' : 'ok'));
+            var label = c.Digital ? 'Digital' : (c.MyRental ? 'You have it' : (c.Availability === 'Out' ? 'Out' : 'Available'));
             var img = c.ItemId ? el('img', { src: poster(c.ItemId, 360), alt: '', loading: 'lazy' }) : null;
             grid.appendChild(el('a', { className: 'card', href: c.ItemId ? '?itemId=' + c.ItemId : '#' }, [
                 el('div', { className: 'p' }, [img, el('span', { className: 'badge ' + cls, text: label })]),

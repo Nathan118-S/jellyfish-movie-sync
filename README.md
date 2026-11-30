@@ -169,6 +169,34 @@ The renter API (any signed-in user):
 
 Admin only: `GET /DiscShelf/Rentals` (all rentals) and `POST /DiscShelf/Rentals/{id}/Paid` (`{ "Paid": true }`).
 
+## Digital copies
+
+Set a disc's format to **Digital** (when adding it, or on its shelf card). A **Streaming service**
+picker then appears, along with an optional **link** to the movie on that service:
+
+* Movies Anywhere
+* Apple TV
+* Prime Video
+* Fandango at Home
+* YouTube
+* Google Play
+* Netflix
+* Disney+
+* HBO Max
+* Hulu
+* Other (paste a link)
+
+Digital copies are never rented. When someone presses **Play**, or opens the rental page, they get a
+**"Watch on Apple TV"** (etc.) button instead, and the movie page's link reads
+**Watch digital copy**.
+
+Without a link, the button opens the service's search for the title (Apple TV, Prime Video,
+YouTube, Google Play and Netflix) or the service's home page (the others). Paste the movie's
+address on the service to send people straight to it.
+
+The default service for new digital copies is under **Settings**. A disc that's rented out can't be
+switched to Digital until it's returned.
+
 ## Trailers
 
 Jellyfin's own trailer player tries only the **first** YouTube trailer TMDb lists. Many studio

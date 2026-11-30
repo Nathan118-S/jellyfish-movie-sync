@@ -16,7 +16,8 @@ owner: "Nathan118-S"
 artifacts:
 - "Jellyfin.Plugin.DiscShelf.dll"
 changelog: >
-  1.0.2: Fixes the rent pop-up and trailer player not loading when Jellyfin is reached
-  through a reverse proxy at a sub-path (e.g. https://example.com/jellyfin/). Adds a
-  self-test to the Disc Shelf page showing whether the web add-on is working in your browser.
+  1.0.3: Digital copies. Set a disc's format to Digital and pick the streaming service
+  (Movies Anywhere, Apple TV, Prime Video, ...) plus an optional direct link. Pressing Play
+  or trying to rent it shows a "Watch on <service>" button instead of a rental.
+  1.0.2: Web add-on works behind sub-path reverse proxies; self-test on the Disc Shelf page.
   1.0.1: Fixes "Playback Error" on YouTube trailers.

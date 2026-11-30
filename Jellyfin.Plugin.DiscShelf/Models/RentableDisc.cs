@@ -32,6 +32,9 @@ public class RentableDisc
     /// <summary>Gets or sets when it's due back, if out.</summary>
     public DateTime? DueAt { get; set; }
 
+    /// <summary>Gets or sets where to watch it, if it's a digital copy (these aren't rented).</summary>
+    public DigitalCopy? Digital { get; set; }
+
     /// <summary>Gets or sets the viewer's own active rental of this disc, if any.</summary>
     public Rental? MyRental { get; set; }
 }
