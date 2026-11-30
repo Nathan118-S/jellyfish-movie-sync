@@ -639,21 +639,16 @@ public partial class DiscShelfManager
 
         await NfoWriter.WriteAsync(Path.Combine(folder, "movie.nfo"), disc, Config.AddTags, cancellationToken).ConfigureAwait(false);
 
-        var card = new List<string>
-        {
-            disc.Year.HasValue ? string.Create(CultureInfo.InvariantCulture, $"{disc.Title} ({disc.Year.Value})") : disc.Title,
-            string.Empty,
-            "In your collection on " + disc.Format,
-        };
+        var details = new List<string> { string.Empty, "In your collection on " + disc.Format };
         if (!string.IsNullOrWhiteSpace(disc.Location))
         {
-            card.Add("Shelf: " + disc.Location.Trim());
+            details.Add("Shelf: " + disc.Location.Trim());
         }
 
-        card.Add(string.Empty);
-        card.Add("Grab the disc to watch it.");
+        details.Add(string.Empty);
+        details.Add("Grab the disc to watch it.");
 
-        await _videoGenerator.GenerateAsync(VideoPath(disc), card, disc.RuntimeMinutes, cancellationToken).ConfigureAwait(false);
+        await _videoGenerator.GenerateAsync(VideoPath(disc), disc.Title, disc.Year, details, disc.RuntimeMinutes, cancellationToken).ConfigureAwait(false);
     }
 
     [GeneratedRegex(@"^(?<title>.+?)[\s,\-:]*[\(\[]?(?<year>\d{4})[\)\]]?$")]

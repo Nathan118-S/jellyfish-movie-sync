@@ -22,7 +22,12 @@
         #DiscShelfPage .ds-overview { font-size: .8em; opacity: .7; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
         #DiscShelfPage .ds-actions { margin-top: auto; display: flex; gap: .5em; flex-wrap: wrap; }
         #DiscShelfPage .ds-actions button { margin: 0; padding: .35em .9em; font-size: .85em; }
-        #DiscShelfPage .ds-actions select, #DiscShelfPage .ds-actions input { font-size: .85em; padding: .3em; max-width: 9em; }
+        #DiscShelfPage .ds-actions select, #DiscShelfPage .ds-actions input { font: inherit; font-size: .85em; padding: .35em .5em; max-width: 9em; color: inherit; background: rgba(128,128,128,.15); border: 1px solid rgba(128,128,128,.35); border-radius: .25em; box-sizing: border-box; }
+        #DiscShelfPage .ds-actions select option { color: #000; background: #fff; }
+        #DiscShelfPage .ds-actions input:focus, #DiscShelfPage .ds-actions select:focus { outline: none; border-color: #00a4dc; }
+        #DiscShelfPage .ds-shelfhead { display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-end; justify-content: space-between; }
+        #DiscShelfPage .ds-shelfhead h3 { margin: 0 0 .4em; }
+        #DiscShelfPage .ds-shelfhead .inputContainer { flex: 0 1 18em; margin-bottom: 0; }
         #DiscShelfPage .ds-log { white-space: pre-wrap; font-size: .85em; opacity: .85; margin-top: .8em; }
         #DiscShelfPage textarea { width: 100%; min-height: 9em; box-sizing: border-box; font-family: inherit; }
         #DiscShelfPage details summary { cursor: pointer; font-size: 1.2em; margin-bottom: 1em; }
@@ -83,8 +88,8 @@
 
             <!-- Shelf -->
             <div class="ds-section">
-                <div class="ds-row">
-                    <h3 style="flex:1;margin:0">My shelf <span id="dsCount" class="ds-meta"></span></h3>
+                <div class="ds-shelfhead">
+                    <h3>My shelf <span id="dsCount" class="ds-meta"></span></h3>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="dsFilter">Filter</label>
                         <input id="dsFilter" type="search" is="emby-input" />
@@ -184,11 +189,17 @@
                 return n;
             }
 
-            function poster(url) {
-                if (url && /^https?:\/\//.test(url)) {
-                    return el('img', { src: url, alt: '', loading: 'lazy' });
+            // Tries each URL in turn (e.g. Jellyfin's own poster first, then the search-result poster).
+            function poster() {
+                var urls = Array.prototype.filter.call(arguments, function (u) { return u && /^https?:\/\//.test(u); });
+                if (!urls.length) {
+                    return el('div', { className: 'ds-noposter' });
                 }
-                return el('div', { className: 'ds-noposter' });
+                var img = el('img', { src: urls.shift(), alt: '', loading: 'lazy' });
+                img.addEventListener('error', function () {
+                    if (urls.length) { img.src = urls.shift(); } else { img.replaceWith(el('div', { className: 'ds-noposter' })); }
+                });
+                return img;
             }
 
             function fillFormats(select, selected) {
@@ -290,8 +301,9 @@
                     var meta = d.Format + ' · ' + d.RuntimeMinutes + ' min';
                     meta += s.ItemId ? (' · ' + (s.TrailerCount > 0 || d.TrailerUrl ? 'trailer ✓' : 'no trailer yet')) : ' · waiting for library scan…';
 
+                    var libraryPoster = s.ItemId ? ApiClient.getUrl('Items/' + s.ItemId + '/Images/Primary', { maxHeight: 220, quality: 90 }) : null;
                     box.appendChild(el('div', { className: 'ds-card' }, [
-                        poster(d.PosterUrl),
+                        poster(libraryPoster, d.PosterUrl),
                         el('div', { className: 'ds-body' }, [
                             el('div', { className: 'ds-title' }, [title]),
                             el('div', { className: 'ds-meta', text: meta }),
