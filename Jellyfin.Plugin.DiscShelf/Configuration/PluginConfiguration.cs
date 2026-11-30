@@ -80,4 +80,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// (instead of playing the stand-in title card) in the Jellyfin web, desktop and mobile apps.
     /// </summary>
     public bool RentOnPlay { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the Trailer button uses Disc Shelf's trailer player in the web app
+    /// (skips trailers YouTube won't embed, lets viewers switch trailers or open them on YouTube).
+    /// </summary>
+    public bool FixTrailers { get; set; } = true;
 }

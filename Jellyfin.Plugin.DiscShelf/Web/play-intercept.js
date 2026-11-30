@@ -5,6 +5,10 @@
  * "pre-play interceptor" plugin, the same mechanism as the built-in "Are you still watching?" prompt.
  * Before anything plays, it asks the server whether the item is a shelf disc. If it is, playback of the
  * stand-in title card is cancelled and a pop-up offers to rent the disc instead.
+ *
+ * It also takes over the Trailer button (for YouTube trailers) with a sturdier player: the server says which
+ * trailers YouTube will actually embed, the embed sends the referrer YouTube requires, and viewers can switch
+ * between trailers or open one on YouTube instead of getting Jellyfin's generic "Playback Error".
  */
 (function () {
     'use strict';
@@ -35,7 +39,15 @@
         '.dsr-link{color:#aaa;font-size:.88rem;margin-left:auto}',
         '.dsr-msg{padding:.6rem .8rem;border-radius:.35rem;font-size:.92rem;background:rgba(63,185,80,.14);border:1px solid rgba(63,185,80,.4)}',
         '.dsr-msg.dsr-err{background:rgba(248,81,73,.14);border-color:rgba(248,81,73,.4)}',
-        '@media (max-width:560px){.dsr-dialog{grid-template-columns:1fr;padding:1.1rem}.dsr-poster{display:none}}'
+        '@media (max-width:560px){.dsr-dialog{grid-template-columns:1fr;padding:1.1rem}.dsr-poster{display:none}}',
+        '.dst-backdrop{position:fixed;inset:0;z-index:100001;background:#000;display:flex;flex-direction:column;color:#eee;animation:dsrIn .15s ease-out}',
+        '.dst-bar{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;background:rgba(20,20,20,.95);flex-wrap:wrap}',
+        '.dst-title{flex:1 1 12rem;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+        '.dst-title small{display:block;font-weight:400;color:#aaa;font-size:.82rem}',
+        '.dst-bar .dsr-btn{padding:.45rem .9rem;font-size:.9rem}',
+        '.dst-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 1rem 1rem}',
+        '.dst-frame{width:100%;max-width:calc((100vh - 7rem) * 16 / 9);aspect-ratio:16/9;border:0;background:#111;border-radius:.3rem}',
+        '.dst-note{color:#aaa;font-size:.82rem;padding:0 1rem .8rem;text-align:center}'
     ].join('\n');
 
     function addStyle() {
@@ -77,7 +89,119 @@
         this.type = 'preplayintercept';
         this.priority = -100;
         this.deps = deps || {};
+        this.installTrailerPlayer();
     }
+
+    // Replace playbackManager.playTrailers for YouTube trailers; local trailer files still use Jellyfin's player.
+    DiscShelfPlugin.prototype.installTrailerPlayer = function () {
+        var self = this;
+        var pm = this.deps.playbackManager;
+        if (!pm || typeof pm.playTrailers !== 'function' || pm.__discShelfTrailers) {
+            return;
+        }
+
+        var original = pm.playTrailers.bind(pm);
+        pm.__discShelfTrailers = true;
+        pm.playTrailers = function (item) {
+            if (!item || !item.Id || item.LocalTrailerCount) {
+                return original(item);
+            }
+
+            var apiClient = self.apiClient(item);
+            return self.request(apiClient, 'GET', 'DiscShelf/Trailers/' + item.Id, null, 8000).then(function (list) {
+                if (!list || !list.Enabled) {
+                    return original(item);
+                }
+
+                self.showTrailers(item, list);
+            }, function (err) {
+                console.warn('[DiscShelf] trailer lookup failed, using Jellyfin\'s player', err);
+                return original(item);
+            });
+        };
+    };
+
+    DiscShelfPlugin.prototype.showTrailers = function (item, list) {
+        addStyle();
+        var trailers = list.Trailers || [];
+        var index = 0;
+        var previousFocus = document.activeElement;
+        var backdrop = el('div', { className: 'dst-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Trailer' });
+        var title = el('div', { className: 'dst-title' });
+        var prev = el('button', { className: 'dsr-btn dsr-2', text: '‹ Previous', 'aria-label': 'Previous trailer' });
+        var next = el('button', { className: 'dsr-btn dsr-2', text: 'Next ›', 'aria-label': 'Next trailer' });
+        var open = el('a', { className: 'dsr-btn dsr-2', target: '_blank', rel: 'noopener', text: 'Open on YouTube', style: 'text-decoration:none' });
+        var closeBtn = el('button', { className: 'dsr-btn', text: 'Close', 'aria-label': 'Close trailer' });
+        var stage = el('div', { className: 'dst-stage' });
+        var note = el('div', { className: 'dst-note' });
+        backdrop.appendChild(el('div', { className: 'dst-bar' }, [title, prev, next, open, closeBtn]));
+        backdrop.appendChild(stage);
+        backdrop.appendChild(note);
+
+        function close() {
+            document.removeEventListener('keydown', onKey, true);
+            backdrop.remove();
+            if (previousFocus && previousFocus.focus) { previousFocus.focus(); }
+        }
+
+        function onKey(e) {
+            if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack' || e.key === 'GoBack') {
+                e.preventDefault();
+                e.stopPropagation();
+                close();
+            }
+        }
+
+        function show(i) {
+            index = i;
+            var t = trailers[i];
+            stage.innerHTML = '';
+            title.textContent = '';
+            title.appendChild(document.createTextNode((list.Title || item.Name || '') + ' - Trailer'));
+            title.appendChild(el('small', { text: t.Name + (trailers.length > 1 ? '  (' + (i + 1) + ' of ' + trailers.length + ')' : '') }));
+            var frame = document.createElement('iframe');
+            // Jellyfin's page says "no-referrer"; YouTube refuses embeds without one (error 153), so allow
+            // the origin (only) to be sent for this frame.
+            frame.referrerPolicy = 'strict-origin-when-cross-origin';
+            frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+            frame.setAttribute('allowfullscreen', '');
+            frame.className = 'dst-frame';
+            frame.title = t.Name;
+            frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(t.Key) + '?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+            stage.appendChild(frame);
+            open.href = t.Url;
+            prev.disabled = i === 0;
+            next.disabled = i >= trailers.length - 1;
+            prev.style.display = next.style.display = trailers.length > 1 ? '' : 'none';
+            note.textContent = 'If this one won\'t play, try ' + (trailers.length > 1 ? 'Next, or ' : '') + 'Open on YouTube.';
+        }
+
+        prev.addEventListener('click', function () { if (index > 0) { show(index - 1); } });
+        next.addEventListener('click', function () { if (index < trailers.length - 1) { show(index + 1); } });
+        closeBtn.addEventListener('click', close);
+        document.addEventListener('keydown', onKey, true);
+
+        if (!trailers.length) {
+            title.textContent = (list.Title || item.Name || '') + ' - Trailer';
+            prev.style.display = next.style.display = open.style.display = 'none';
+            stage.appendChild(el('div', { className: 'dsr-terms', style: 'max-width:32rem' }, [
+                el('b', { text: 'No playable trailer' }),
+                el('div', { className: 'dsr-sub', text: list.Blocked
+                    ? (list.Blocked === 1
+                        ? 'This movie\'s trailer can\'t play here: YouTube has removed it or doesn\'t allow it outside youtube.com.'
+                        : 'None of this movie\'s ' + list.Blocked + ' trailers can play here: YouTube has removed them or doesn\'t allow them outside youtube.com.')
+                    : 'This movie has no YouTube trailer.' })
+            ]));
+        } else {
+            show(0);
+            if (list.Blocked) {
+                note.textContent += ' (' + list.Blocked + ' trailer' + (list.Blocked === 1 ? ' was' : 's were') + ' skipped because YouTube won\'t play ' + (list.Blocked === 1 ? 'it' : 'them') + ' here.)';
+            }
+        }
+
+        document.body.appendChild(backdrop);
+        setTimeout(function () { closeBtn.focus(); }, 0);
+    };
 
     DiscShelfPlugin.prototype.apiClient = function (item) {
         var sc = this.deps.ServerConnections || {};

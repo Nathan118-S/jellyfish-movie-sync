@@ -169,6 +169,23 @@ The renter API (any signed-in user):
 
 Admin only: `GET /DiscShelf/Rentals` (all rentals) and `POST /DiscShelf/Rentals/{id}/Paid` (`{ "Paid": true }`).
 
+## Trailers
+
+Jellyfin's own trailer player tries only the **first** YouTube trailer TMDb lists. Many studio
+trailers don't allow playback outside youtube.com, so you get **"Playback Error: Requested video is
+not allowed to be played in embedded players"** even when other trailers would work.
+
+Disc Shelf replaces the **Trailer** button in the web app (for every movie, not just discs) with a
+sturdier player:
+* The server asks YouTube which trailers can actually be embedded, and skips the ones that can't,
+  or that have been removed.
+* The embed sends the referrer YouTube requires (Jellyfin's page normally sends none).
+* There's **Previous / Next** to switch trailers, and **Open on YouTube** as a fallback.
+* If none of a movie's trailers can play, it says so instead of showing an error.
+
+Local trailer files still use Jellyfin's normal player. Turn this off under
+**Settings → Use Disc Shelf's trailer player**.
+
 ## API
 
 Everything on the page goes through an admin-only REST API, which also works for scripting

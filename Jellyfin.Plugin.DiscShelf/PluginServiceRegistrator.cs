@@ -20,6 +20,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<RentalStore>();
         serviceCollection.AddSingleton<DiscShelfManager>();
         serviceCollection.AddSingleton<RentalManager>();
+        serviceCollection.AddSingleton<TrailerService>();
         serviceCollection.AddTransient<IStartupFilter, WebClientInjectionStartupFilter>();
     }
 }

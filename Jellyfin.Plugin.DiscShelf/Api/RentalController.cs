@@ -26,15 +26,29 @@ public class RentalController : ControllerBase
     private const string UserIdClaim = "Jellyfin-UserId";
 
     private readonly RentalManager _rentals;
+    private readonly TrailerService _trailers;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentalController"/> class.
     /// </summary>
     /// <param name="rentals">Rental manager.</param>
-    public RentalController(RentalManager rentals)
+    /// <param name="trailers">Trailer service.</param>
+    public RentalController(RentalManager rentals, TrailerService trailers)
     {
         _rentals = rentals;
+        _trailers = trailers;
     }
+
+    /// <summary>
+    /// Gets an item's YouTube trailers in the order the web app should try them, skipping ones YouTube won't embed.
+    /// </summary>
+    /// <param name="itemId">The item.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The trailers.</returns>
+    [HttpGet("Trailers/{itemId}")]
+    [Authorize]
+    public async Task<ActionResult<TrailerList>> GetTrailers([FromRoute, Required] Guid itemId, CancellationToken cancellationToken)
+        => Ok(await _trailers.GetTrailersAsync(itemId, cancellationToken).ConfigureAwait(false));
 
     /// <summary>
     /// The rental page. The page itself is static; it signs in with the browser's existing Jellyfin session.

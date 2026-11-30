@@ -16,5 +16,6 @@ owner: "Nathan118-S"
 artifacts:
 - "Jellyfin.Plugin.DiscShelf.dll"
 changelog: >
-  Disc Shelf: add your DVDs and Blu-rays as real movies with metadata and trailers,
-  and let people on your server rent them (pressing Play shows a rent pop-up).
+  1.0.1: Fixes "Playback Error" on YouTube trailers in the web app. Trailers YouTube
+  won't play outside youtube.com are skipped, the player sends the referrer YouTube
+  requires, and you can switch trailers or open them on YouTube.

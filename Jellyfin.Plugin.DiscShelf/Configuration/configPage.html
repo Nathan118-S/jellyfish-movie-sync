@@ -157,6 +157,13 @@
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">Lets you filter by tag in the library, e.g. to list only your Blu-rays.</div>
                         </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="dsFixTrailers" type="checkbox" is="emby-checkbox" />
+                                <span>Use Disc Shelf's trailer player</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Fixes "Playback Error" on YouTube trailers in the web app. It skips trailers that YouTube won't let play outside youtube.com, sends the referrer YouTube requires, and lets viewers switch trailers or open them on YouTube. Applies to every movie, not just discs. Refresh open browser tabs after changing this.</div>
+                        </div>
                         <h3 style="margin-top:2em">Renting</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -464,6 +471,7 @@
                     $('#dsDefaultRuntime').value = c.DefaultRuntimeMinutes || 120;
                     $('#dsLanguage').value = c.MetadataLanguage || 'en-US';
                     $('#dsAddTags').checked = c.AddTags !== false;
+                    $('#dsFixTrailers').checked = c.FixTrailers !== false;
                     $('#dsEnableRentals').checked = c.EnableRentals !== false;
                     $('#dsRentOnPlay').checked = c.RentOnPlay !== false;
                     $('#dsRentalDays').value = c.RentalDays || 7;
@@ -544,6 +552,7 @@
                     c.DefaultRuntimeMinutes = parseInt($('#dsDefaultRuntime').value, 10) || 120;
                     c.MetadataLanguage = $('#dsLanguage').value.trim() || 'en-US';
                     c.AddTags = $('#dsAddTags').checked;
+                    c.FixTrailers = $('#dsFixTrailers').checked;
                     c.EnableRentals = $('#dsEnableRentals').checked;
                     c.RentOnPlay = $('#dsRentOnPlay').checked;
                     c.RentalDays = parseInt($('#dsRentalDays').value, 10) || 7;
