@@ -44,7 +44,7 @@ Disc Shelf works with **Jellyfin 12.x** and **10.11.x**.
 1. In Jellyfin, go to **Dashboard → Plugins → Manage Repositories → New Repository**.
 2. Enter any name (e.g. `Disc Shelf`) and this **Repository URL**:
    ```
-   https://github.com/Nathan118-S/jellyfish-movie-sync/releases/latest/download/manifest.json
+   https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/manifest.json
    ```
    Then press **Add**.
 3. Back on **Plugins**, choose **Available**, click **Disc Shelf**, then **Install**.
@@ -56,7 +56,7 @@ for 10.11. Updates show up in the same place when a new release is published.
 
 ### Manually
 
-Download a zip from the [latest release](https://github.com/Nathan118-S/jellyfish-movie-sync/releases/latest):
+Download a zip from the [`repo` folder](https://github.com/Nathan118-S/jellyfish-movie-sync/tree/HEAD/repo):
 `disc-shelf_x.y.z.12.zip` for Jellyfin 12.x, `disc-shelf_x.y.z.10.zip` for 10.11. Unzip it into a new folder named `DiscShelf`
 inside Jellyfin's `plugins` folder, then restart Jellyfin:
    * Docker, official `jellyfin/jellyfin` image: `/config/plugins/DiscShelf/`
@@ -79,17 +79,19 @@ For Jellyfin 10.11, add `-p:JellyfinVersion=10.11.0`.
 
 ### Publishing a new version (maintainers)
 
-On GitHub, open **Actions → Release → Run workflow**, type the new version (e.g. `1.0.1`) and run
-it. Pushing a tag like `v1.0.1` does the same. The workflow builds both zips, writes `manifest.json`
-and publishes a GitHub release. Everyone's Jellyfin sees the update through the repository URL above.
+The plugin repository lives in the `repo/` folder of this git repo. To publish an update, bump the
+version, rebuild it, and push:
 
 ```bash
-git tag v1.0.1
+scripts/update-repo.sh 1.0.1
 ```
 
 ```bash
-git push origin v1.0.1
+git add repo && git commit -m "Release 1.0.1" && git push
 ```
+
+Everyone's Jellyfin then offers the update through the repository URL above. (The **Release**
+workflow under Actions can also publish the same files as a GitHub release, if you prefer releases.)
 
 ## Using it
 

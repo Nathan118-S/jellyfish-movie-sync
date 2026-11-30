@@ -1,0 +1,29 @@
+[
+  {
+    "guid": "5b1f3c2e-7d4a-4e8b-9c61-2f0d8a7e4b13",
+    "name": "Disc Shelf",
+    "description": "Search for the movies you own on disc and add them to Jellyfin without ripping or uploading anything. Each disc becomes a normal movie with poster, plot, cast, correct runtime and trailer, tagged with its format and shelf location. People on your server can rent discs: pressing Play on one shows a \"Rent this disc\" pop-up, and you track who has what and when it's due.",
+    "overview": "Add the DVDs and Blu-rays you own as real movies, with metadata and trailers",
+    "owner": "Nathan118-S",
+    "category": "MoviesAndShows",
+    "imageUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/icon.png",
+    "versions": [
+      {
+        "version": "1.0.0.12",
+        "changelog": "Disc Shelf: add your DVDs and Blu-rays as real movies with metadata and trailers, and let people on your server rent them (pressing Play shows a rent pop-up).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.0.12.zip",
+        "checksum": "95e4cbb235865dd961d939f326683dd5",
+        "timestamp": "2026-11-30T15:42:30Z"
+      },
+      {
+        "version": "1.0.0.10",
+        "changelog": "Disc Shelf: add your DVDs and Blu-rays as real movies with metadata and trailers, and let people on your server rent them (pressing Play shows a rent pop-up).",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Nathan118-S/jellyfish-movie-sync/HEAD/repo/disc-shelf_1.0.0.10.zip",
+        "checksum": "e64a9e9e41e299dbb727f44c86ee97e0",
+        "timestamp": "2026-11-30T15:42:30Z"
+      }
+    ]
+  }
+]
